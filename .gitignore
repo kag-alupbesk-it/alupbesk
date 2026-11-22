@@ -47,5 +47,6 @@ next-env.d.ts
 # Local gap/notes
 /KEKURANGAN.md
 
+# Ignore agent and claude configuration
 CLAUDE.md
 AGENTS.md
