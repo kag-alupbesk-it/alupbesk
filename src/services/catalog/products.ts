@@ -19,16 +19,14 @@ export interface Product {
   specs: { label: string; value: string }[];
   variants?: ProductVariant[];
   datasheet?: string;
-  bestSeller?: boolean;
   soldCount?: number;
 }
 
-export type ProductInput = Omit<Product, "id" | "highlights" | "specs" | "variants" | "datasheet" | "bestSeller" | "soldCount"> & {
+export type ProductInput = Omit<Product, "id" | "highlights" | "specs" | "variants" | "datasheet" | "soldCount"> & {
   highlights?: string[];
   specs?: { label: string; value: string }[];
   variants?: ProductVariant[];
   datasheet?: string;
-  bestSeller?: boolean;
   soldCount?: number;
 };
 
@@ -62,7 +60,6 @@ export function createProduct(input: ProductInput): Product {
     specs: input.specs ?? [],
     variants: input.variants,
     datasheet: input.datasheet,
-    bestSeller: input.bestSeller,
     soldCount: input.soldCount,
   };
   products.push(product);
@@ -78,7 +75,6 @@ export function createProduct(input: ProductInput): Product {
       stock: product.stock,
       img: product.img,
       datasheet: product.datasheet ?? null,
-      best_seller: product.bestSeller ?? false,
       sold_count: product.soldCount ?? 0,
       highlights: product.highlights ?? [],
       specs: product.specs ?? [],
@@ -105,7 +101,6 @@ export function updateProduct(id: number, input: Partial<ProductInput>): Product
       stock: products[index].stock,
       img: products[index].img,
       datasheet: products[index].datasheet ?? null,
-      best_seller: products[index].bestSeller ?? false,
       sold_count: products[index].soldCount ?? 0,
       highlights: products[index].highlights ?? [],
       specs: products[index].specs ?? [],

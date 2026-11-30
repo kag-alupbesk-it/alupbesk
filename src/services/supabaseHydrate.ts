@@ -71,7 +71,6 @@ type ProductRow = {
   stock: number;
   img: string | null;
   datasheet: string | null;
-  best_seller: boolean | null;
   sold_count: number | null;
   highlights: unknown;
   specs: unknown;
@@ -93,7 +92,6 @@ function toProduct(row: ProductRow, variants: ProductVariant[]): Product {
       : [],
     variants: variants.length ? variants : undefined,
     datasheet: row.datasheet ?? undefined,
-    bestSeller: row.best_seller ?? false,
     soldCount: row.sold_count ?? 0,
   };
 }

@@ -50,3 +50,11 @@ next-env.d.ts
 # Ignore agent and claude configuration
 CLAUDE.md
 AGENTS.md
+
+# Playwright
+node_modules/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
