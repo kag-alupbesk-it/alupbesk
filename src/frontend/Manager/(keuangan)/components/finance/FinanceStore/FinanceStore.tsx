@@ -274,8 +274,14 @@ function reducer(state: FinanceState, action: FinanceAction): FinanceState {
       };
     }
     case "ubah-transaksi": {
-      const ada = state.transaksi.some((item) => item.id === action.payload.id);
-      if (!ada) return state;
+      const transaksiLama = state.transaksi.find((item) => item.id === action.payload.id);
+      if (!transaksiLama) return state;
+      if (transaksiLama.sumber === "termin") {
+        return {
+          ...state,
+          toast: "Transaksi pembayaran termin yang tercatat tidak dapat diubah.",
+        };
+      }
       return {
         ...state,
         transaksi: state.transaksi.map((item) => (item.id === action.payload.id ? action.payload : item)),
@@ -284,6 +290,12 @@ function reducer(state: FinanceState, action: FinanceAction): FinanceState {
     }
     case "hapus-transaksi": {
       const transaksi = state.transaksi.find((item) => item.id === action.id);
+      if (transaksi?.sumber === "termin") {
+        return {
+          ...state,
+          toast: "Transaksi pembayaran termin yang tercatat tidak dapat dihapus.",
+        };
+      }
       const hapusPengembalian = transaksi?.jenis === "kas_beredar";
       return {
         ...state,
@@ -306,8 +318,26 @@ function reducer(state: FinanceState, action: FinanceAction): FinanceState {
       };
     }
     case "ubah-invoice": {
-      const ada = state.invoice.some((item) => item.id === action.payload.id);
-      if (!ada) return state;
+      const invoiceLama = state.invoice.find((item) => item.id === action.payload.id);
+      if (!invoiceLama) return state;
+      const paidTermChanged = invoiceLama.termin.some((terminLama) => {
+        if (!terminLama.lunas) return false;
+        const terminBaru = action.payload.termin.find((item) => item.id === terminLama.id);
+        return (
+          !terminBaru ||
+          terminBaru.label !== terminLama.label ||
+          terminBaru.tanggal !== terminLama.tanggal ||
+          terminBaru.jatuhTempo !== terminLama.jatuhTempo ||
+          terminBaru.nominal !== terminLama.nominal ||
+          terminBaru.lunas !== terminLama.lunas
+        );
+      });
+      if (paidTermChanged) {
+        return {
+          ...state,
+          toast: "Termin yang sudah lunas tidak dapat diubah atau dihapus.",
+        };
+      }
       return {
         ...state,
         invoice: state.invoice.map((item) => (item.id === action.payload.id ? action.payload : item)),
@@ -317,13 +347,24 @@ function reducer(state: FinanceState, action: FinanceAction): FinanceState {
     case "hapus-invoice": {
       const invoice = state.invoice.find((item) => item.id === action.id);
       if (!invoice) return state;
-      const adaTransaksi = state.transaksi.some((item) => item.refId === action.id);
+      const adaPembayaran =
+        invoice.termin.some((termin) => termin.lunas) ||
+        state.transaksi.some(
+          (item) =>
+            item.jenis === "kas_masuk" &&
+            item.sumber === "termin" &&
+            item.refId === action.id,
+        );
+      if (adaPembayaran) {
+        return {
+          ...state,
+          toast: `Invoice ${invoice.nomor} tidak dapat dihapus karena sudah memiliki pembayaran tercatat.`,
+        };
+      }
       return {
         ...state,
         invoice: state.invoice.filter((item) => item.id !== action.id),
-        toast: adaTransaksi
-          ? `Invoice ${invoice.nomor} dihapus. Transaksi kas terkait tetap tersimpan.`
-          : `Invoice ${invoice.nomor} dihapus.`,
+        toast: `Invoice ${invoice.nomor} dihapus.`,
       };
     }
     case "tambah-bukti":
@@ -386,6 +427,7 @@ function reducer(state: FinanceState, action: FinanceAction): FinanceState {
               bukti: `kuitansi_${invoice.nomor.replaceAll("/", "-")}.png`,
               sumber: "termin",
               refId: invoice.id,
+              terminId: termin.id,
             },
             state.seq,
           ),

@@ -40,7 +40,7 @@ const getGreetingServerSnapshot = () => "Selamat siang";
 
 interface StatCardProps {
   label: string;
-  value: number;
+  value: number | string;
   hint: string;
   icon: LucideIcon;
   tone: "secondary" | "blue" | "green" | "red";
@@ -79,7 +79,7 @@ function StatCard({ label, value, hint, icon: Icon, tone }: StatCardProps) {
 }
 
 export function PMDashboard() {
-  const { orders } = usePMOrders();
+  const { orders, loading, error } = usePMOrders();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const greeting = useSyncExternalStore(subscribeToClock, getGreetingSnapshot, getGreetingServerSnapshot);
@@ -124,7 +124,9 @@ export function PMDashboard() {
               Modul Produksi
             </span>
             <span className="text-outline">•</span>
-            <span>{latestEnteredAt ? getPMDayLabel(latestEnteredAt) : "Belum ada order"}</span>
+            <span>
+              {loading ? "Memuat order..." : latestEnteredAt ? getPMDayLabel(latestEnteredAt) : "Belum ada order"}
+            </span>
           </div>
           <h2 className="mt-3 font-headline text-3xl font-extrabold tracking-tight text-on-surface sm:text-4xl">
             {greeting}, {isOwner ? "Owner" : "Project Manager"}<span className="text-secondary">.</span>
@@ -164,11 +166,17 @@ export function PMDashboard() {
         </div>
       </section>
 
+      {error && (
+        <p role="alert" className="rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-300">
+          {error}
+        </p>
+      )}
+
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Total Proyek" value={metrics.total} hint="order tercatat" icon={FolderKanban} tone="secondary" />
-        <StatCard label="Menunggu ACC" value={metrics.waiting} hint="perlu keputusan" icon={Clock3} tone="red" />
-        <StatCard label="Diproduksi" value={metrics.production} hint="di workshop" icon={PackageCheck} tone="blue" />
-        <StatCard label="Selesai" value={metrics.completed} hint="order selesai" icon={CheckCircle2} tone="green" />
+        <StatCard label="Total Proyek" value={loading ? "…" : metrics.total} hint="order tercatat" icon={FolderKanban} tone="secondary" />
+        <StatCard label="Menunggu ACC" value={loading ? "…" : metrics.waiting} hint="perlu keputusan" icon={Clock3} tone="red" />
+        <StatCard label="Diproduksi" value={loading ? "…" : metrics.production} hint="di workshop" icon={PackageCheck} tone="blue" />
+        <StatCard label="Selesai" value={loading ? "…" : metrics.completed} hint="order selesai" icon={CheckCircle2} tone="green" />
       </section>
 
       <div className="grid grid-cols-1 gap-6 2xl:grid-cols-[minmax(0,1fr)_320px]">
@@ -187,7 +195,7 @@ export function PMDashboard() {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full border border-outline/30 bg-surface-variant/50 px-3 py-1.5 text-[10px] font-bold text-on-surface-variant">
-                {filteredOrders.length} dari {orders.length} order
+                {loading ? "Memuat data order..." : `${filteredOrders.length} dari ${orders.length} order`}
               </span>
             </div>
           </div>

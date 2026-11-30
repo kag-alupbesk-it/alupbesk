@@ -122,7 +122,7 @@ export async function generateCashflowExcel(transactions: Transaction[]): Promis
     // Balance formula: Balance_Sebelumnya + Kas_Masuk - Kas_Keluar
     // Previous balance is K6 if this is row 7 (first transaction after saldo), etc.
     const prevBalanceRow = r - 1;
-    worksheet.getCell(`K${r}`).value = { formula: `K${prevBalanceRow}+I${r}-J${r}` };
+    worksheet.getCell(`K${r}`).value = { formula: `K${prevBalanceRow}+I${r}-J${r}`, date1904: false };
   });
 
   const lastDataRow = currentRow + sorted.length - 1;
@@ -155,9 +155,9 @@ export async function generateCashflowExcel(transactions: Transaction[]): Promis
   worksheet.mergeCells(`B${totalRow}:H${totalRow}`);
   worksheet.getCell(`B${totalRow}`).value = `Total Per ${monthYearLabel}`;
   worksheet.getCell(`B${totalRow}`).font = { bold: true };
-  worksheet.getCell(`I${totalRow}`).value = { formula: `SUM(I${dataRowStart + 1}:I${lastDataRow})` };
-  worksheet.getCell(`J${totalRow}`).value = { formula: `SUM(J${dataRowStart + 1}:J${lastDataRow})` };
-  worksheet.getCell(`K${totalRow}`).value = { formula: `K${lastDataRow}` };
+  worksheet.getCell(`I${totalRow}`).value = { formula: `SUM(I${dataRowStart + 1}:I${lastDataRow})`, date1904: false };
+  worksheet.getCell(`J${totalRow}`).value = { formula: `SUM(J${dataRowStart + 1}:J${lastDataRow})`, date1904: false };
+  worksheet.getCell(`K${totalRow}`).value = { formula: `K${lastDataRow}`, date1904: false };
   ["I", "J", "K"].forEach((col) => {
     worksheet.getCell(`${col}${totalRow}`).numFmt = "#,##0";
     worksheet.getCell(`${col}${totalRow}`).font = { bold: true };
@@ -168,9 +168,9 @@ export async function generateCashflowExcel(transactions: Transaction[]): Promis
   worksheet.getCell(`F${summaryStart}`).value = "Saldo Akhir";
   worksheet.getCell(`F${summaryStart + 1}`).value = "Kas Beredar";
   worksheet.getCell(`F${summaryStart + 2}`).value = "Saldo Kas Sebenarnya";
-  worksheet.getCell(`K${summaryStart}`).value = { formula: `K${totalRow}` };
+  worksheet.getCell(`K${summaryStart}`).value = { formula: `K${totalRow}`, date1904: false };
   worksheet.getCell(`K${summaryStart + 1}`).value = 0;
-  worksheet.getCell(`K${summaryStart + 2}`).value = { formula: `K${summaryStart}-K${summaryStart + 1}` };
+  worksheet.getCell(`K${summaryStart + 2}`).value = { formula: `K${summaryStart}-K${summaryStart + 1}`, date1904: false };
   ["K"].forEach((col) => {
     for (let r = summaryStart; r <= summaryStart + 2; r++) {
       worksheet.getCell(`${col}${r}`).numFmt = "#,##0";
