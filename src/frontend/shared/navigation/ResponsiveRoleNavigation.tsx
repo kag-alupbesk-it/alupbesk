@@ -143,9 +143,9 @@ export default function ResponsiveRoleNavigation({
     <nav
       aria-label={`${t("commonRoleNavigation")}: ${translate(language, ROLE_LABELS[role])}`}
       className={clsx(
-        "fixed inset-x-0 bottom-0 z-50 flex flex-col border-t border-outline/40 bg-primary-container/95 px-2 pb-[env(safe-area-inset-bottom)] pt-1.5 shadow-2xl backdrop-blur-md lg:inset-y-0 lg:right-auto lg:w-56 lg:border-r lg:border-t-0 lg:px-2.5 lg:py-6",
+        "fixed inset-x-0 bottom-0 z-50 flex flex-col border-t border-outline/40 bg-primary-container/95 px-2 pb-[env(safe-area-inset-bottom)] pt-1.5 shadow-2xl backdrop-blur-md lg:inset-y-0 lg:right-auto lg:w-56 lg:overflow-y-auto lg:overscroll-contain lg:border-r lg:border-t-0 lg:px-2.5 lg:py-6",
         desktopOpen ? "lg:flex" : "lg:hidden",
-        expanded && "max-h-[75dvh] overflow-y-auto lg:max-h-none lg:overflow-visible",
+        expanded && "max-h-[75dvh] overflow-y-auto lg:max-h-none",
       )}
     >
       <div className="mb-4 hidden items-center justify-center lg:flex lg:mb-8 lg:justify-start lg:px-3">

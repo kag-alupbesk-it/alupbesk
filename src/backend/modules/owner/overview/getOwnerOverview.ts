@@ -1,8 +1,8 @@
 import { getLocalOrders } from "@/services/orders/index";
 import { getCustomRequests } from "@/backend/modules/custom/index";
 import { getRoleRequests } from "@/backend/modules/roleRequests/index";
-import { getGudangItems } from "@/backend/modules/gudang/index";
-import { getKasData } from "@/backend/modules/keuangan/index";
+import { getInventoryItems } from "@/backend/modules/gudangInventory/items";
+import { getFinanceDashboard } from "@/backend/modules/keuangan/dashboard";
 import { listPMOrders } from "@/backend/modules/pm/index";
 import { getFieldDeliveries } from "@/backend/modules/field/index";
 import { getDashboardData } from "@/backend/modules/manager/dashboard/getDashboardData";
@@ -10,12 +10,18 @@ import {
   fmtTime,
   formatRp,
   isRevenueStatus,
-  periodDays,
-  withinDays,
 } from "@/backend/modules/manager/helpers/index";
 import type { Activity, Registration, SystemStatus } from "@/backend/modules/manager/types";
 import type { PMOrder } from "@/services/pm/types";
 import type { FieldDelivery } from "@/services/field/types";
+import {
+  filterOrdersByCalendarPeriod,
+  getCalendarDate,
+  getCalendarPeriodRange,
+  isDateInCalendarRange,
+  OWNER_TIME_ZONE,
+  type OwnerPeriod as Period,
+} from "./periodRange";
 import type {
   OwnerAttentionItem,
   OwnerCashPoint,
@@ -23,8 +29,6 @@ import type {
   OwnerMetric,
   OwnerOverview,
 } from "./types";
-
-type Period = "daily" | "weekly" | "monthly" | "yearly";
 
 const BUCKET_SPEC: Record<
   Period,
@@ -36,8 +40,6 @@ const BUCKET_SPEC: Record<
   yearly: { count: 6, stepDays: 365, format: { year: "numeric" } },
 };
 
-// Sumber data proyek/pengiriman bergantung pada database. Bila DB belum siap
-// Overview tetap harus tampil, jadi setiap pemanggilan dibungkus aman.
 async function safe<T>(run: () => Promise<T>, fallback: T): Promise<T> {
   try {
     return await run();
@@ -46,24 +48,33 @@ async function safe<T>(run: () => Promise<T>, fallback: T): Promise<T> {
   }
 }
 
-function buildCashflow(
+export function buildCashflow(
   period: Period,
   masuk: { tanggal: string; jumlah: number }[],
   keluar: { tanggal: string; jumlah: number }[],
-): { points: OwnerCashPoint[]; totals: { saldo: number; totalMasuk: number; totalKeluar: number } } {
+  beredar: { tanggal: string; jumlah: number }[],
+  now = Date.now(),
+): { points: OwnerCashPoint[]; totals: { saldo: number; totalMasuk: number; totalKeluar: number; totalBeredar: number } } {
   const spec = BUCKET_SPEC[period] ?? BUCKET_SPEC.monthly;
-  const now = Date.now();
+  const range = getCalendarPeriodRange(period, now);
+  const today = getCalendarDate(now);
+  const balanceCutoff = today && today < range.endDate ? today : range.endDate;
+  const elapsedRange = { ...range, endDate: balanceCutoff };
   const buckets = Array.from({ length: spec.count }, (_, index) => ({
-    label: new Intl.DateTimeFormat("id-ID", spec.format).format(
+    label: new Intl.DateTimeFormat("id-ID", {
+      ...spec.format,
+      timeZone: OWNER_TIME_ZONE,
+    }).format(
       new Date(now - (spec.count - index) * spec.stepDays * 86400000),
     ),
     start: now - (spec.count - index) * spec.stepDays * 86400000,
     end: now - (spec.count - index - 1) * spec.stepDays * 86400000,
     masuk: 0,
     keluar: 0,
+    beredar: 0,
   }));
 
-  const place = (entry: { tanggal: string; jumlah: number }, key: "masuk" | "keluar") => {
+  const place = (entry: { tanggal: string; jumlah: number }, key: "masuk" | "keluar" | "beredar") => {
     const at = Date.parse(entry.tanggal);
     if (Number.isNaN(at)) return;
     const bucket = buckets.find((b) => at >= b.start && at < b.end);
@@ -72,14 +83,68 @@ function buildCashflow(
 
   masuk.forEach((entry) => place(entry, "masuk"));
   keluar.forEach((entry) => place(entry, "keluar"));
+  beredar.forEach((entry) => place(entry, "beredar"));
 
-  const totalMasuk = masuk.reduce((sum, entry) => sum + entry.jumlah, 0);
-  const totalKeluar = keluar.reduce((sum, entry) => sum + entry.jumlah, 0);
+  const totalMasuk = masuk
+    .filter((entry) => isDateInCalendarRange(entry.tanggal, elapsedRange))
+    .reduce((sum, entry) => sum + entry.jumlah, 0);
+  const totalKeluar = keluar
+    .filter((entry) => isDateInCalendarRange(entry.tanggal, elapsedRange))
+    .reduce((sum, entry) => sum + entry.jumlah, 0);
+  const totalBeredar = beredar
+    .filter((entry) => isDateInCalendarRange(entry.tanggal, elapsedRange))
+    .reduce((sum, entry) => sum + entry.jumlah, 0);
+  const sumThroughPeriodEnd = (entries: { tanggal: string; jumlah: number }[]) =>
+    entries.reduce((sum, entry) => {
+      const date = getCalendarDate(entry.tanggal);
+      return date && date <= balanceCutoff ? sum + entry.jumlah : sum;
+    }, 0);
+  const saldo =
+    sumThroughPeriodEnd(masuk) -
+    sumThroughPeriodEnd(keluar) -
+    sumThroughPeriodEnd(beredar);
 
   return {
-    points: buckets.map((b) => ({ label: b.label, masuk: b.masuk, keluar: b.keluar })),
-    totals: { saldo: totalMasuk - totalKeluar, totalMasuk, totalKeluar },
+    points: buckets.map((b) => ({
+      label: b.label,
+      masuk: b.masuk,
+      keluar: b.keluar,
+      beredar: b.beredar,
+    })),
+    totals: {
+      saldo,
+      totalMasuk,
+      totalKeluar,
+      totalBeredar,
+    },
   };
+}
+
+function getCashTransactions(transactions: unknown[]) {
+  return transactions.map((value, index) => {
+    if (
+      typeof value !== "object" ||
+      value === null ||
+      !("tanggal" in value) ||
+      !("jenis" in value) ||
+      !("nominal" in value)
+    ) {
+      throw new Error(`Transaksi kas ke-${index + 1} tidak valid.`);
+    }
+
+    const { tanggal, jenis, nominal } = value;
+    if (
+      typeof tanggal !== "string" ||
+      Number.isNaN(Date.parse(tanggal)) ||
+      (jenis !== "kas_masuk" && jenis !== "kas_keluar" && jenis !== "kas_beredar") ||
+      typeof nominal !== "number" ||
+      !Number.isFinite(nominal) ||
+      nominal < 0
+    ) {
+      throw new Error(`Transaksi kas ke-${index + 1} tidak valid.`);
+    }
+    return { tanggal, jenis, jumlah: nominal };
+  });
 }
 
 function metric(label: string, value: string | number): OwnerMetric {
@@ -94,9 +159,8 @@ export async function getOwnerOverview(period = "monthly"): Promise<OwnerOvervie
     : "monthly";
 
   const now = Date.now();
-  const days = periodDays(typedPeriod);
   const orders = getLocalOrders();
-  const current = orders.filter((order) => withinDays(order.createdAt, now, days));
+  const current = filterOrdersByCalendarPeriod(orders, typedPeriod, now);
 
   const pendingOrders = current.filter(
     (order) => order.status === "pending" || order.status === "submitted_to_manager",
@@ -105,12 +169,22 @@ export async function getOwnerOverview(period = "monthly"): Promise<OwnerOvervie
     (order) => isRevenueStatus(order.status) || order.status === "processing",
   );
 
-  const kas = getKasData();
+  const finance = await getFinanceDashboard();
+  const cashTransactions = getCashTransactions(finance.transaksi);
+  const masuk = cashTransactions
+    .filter((transaction) => transaction.jenis === "kas_masuk")
+    .map(({ tanggal, jumlah }) => ({ tanggal, jumlah }));
+  const keluar = cashTransactions
+    .filter((transaction) => transaction.jenis === "kas_keluar")
+    .map(({ tanggal, jumlah }) => ({ tanggal, jumlah }));
+  const beredar = cashTransactions
+    .filter((transaction) => transaction.jenis === "kas_beredar")
+    .map(({ tanggal, jumlah }) => ({ tanggal, jumlah }));
 
-  const gudangItems = getGudangItems();
-  const criticalStock = gudangItems.filter((item) => item.stok < item.minStok);
+  const gudangItems = getInventoryItems();
+  const criticalStock = gudangItems.filter((item) => item.currentStock <= 0);
 
-  const pmOrders: PMOrder[] = await safe(() => listPMOrders(), []);
+  const pmOrders: PMOrder[] = await listPMOrders();
   const activeProjects = pmOrders.filter((order) => order.projectStatus !== "selesai");
   const pendingDrawingAcc = pmOrders.filter((order) => order.drawingStatus === "menunggu_acc");
   const inProduction = pmOrders.filter((order) => order.projectStatus === "produksi");
@@ -130,7 +204,7 @@ export async function getOwnerOverview(period = "monthly"): Promise<OwnerOvervie
   );
   const doneDeliveries = deliveries.filter((delivery) => delivery.status === "selesai-kirim");
 
-  const { points, totals } = buildCashflow(typedPeriod, kas.masuk, kas.keluar);
+  const { points, totals } = buildCashflow(typedPeriod, masuk, keluar, beredar);
 
   const cards: OwnerDivisionCard[] = [
     {
@@ -142,7 +216,12 @@ export async function getOwnerOverview(period = "monthly"): Promise<OwnerOvervie
       metrics: [
         metric("Menunggu Verifikasi", pendingOrders.length),
         metric("Disetujui", approvedOrders.length),
-        metric("Periode", `${days} hari`),
+        metric("Periode", {
+          daily: "Hari Ini",
+          weekly: "Minggu Ini",
+          monthly: "Bulan Ini",
+          yearly: "Tahun Ini",
+        }[typedPeriod]),
       ],
       attention: pendingOrders.length,
     },
@@ -155,6 +234,7 @@ export async function getOwnerOverview(period = "monthly"): Promise<OwnerOvervie
       metrics: [
         metric("Pemasukan", formatRp(totals.totalMasuk)),
         metric("Pengeluaran", formatRp(totals.totalKeluar)),
+        metric("Kas Beredar", formatRp(totals.totalBeredar)),
       ],
       attention: 0,
     },
@@ -167,7 +247,7 @@ export async function getOwnerOverview(period = "monthly"): Promise<OwnerOvervie
       metrics: [
         metric("Stok Kritis", criticalStock.length),
         metric("Stok Aman", gudangItems.length - criticalStock.length),
-        metric("Seksi Lokasi", new Set(gudangItems.map((item) => item.seksiLokasi)).size),
+        metric("Grup Rak", new Set(gudangItems.map((item) => item.rackGroup)).size),
       ],
       attention: criticalStock.length,
     },
@@ -240,8 +320,8 @@ export async function getOwnerOverview(period = "monthly"): Promise<OwnerOvervie
     attention.push({
       id: `stok-${item.id}`,
       division: "gudang",
-      title: item.jenisBarang,
-      detail: `Stok ${item.stok} ${item.satuan} di bawah minimum ${item.minStok} (${item.seksiLokasi})`,
+      title: item.itemName,
+      detail: `Stok kosong (${item.rackGroup})`,
       href: `/owner/gudang?focus=stok-kritis`,
       level: "medium",
     });
