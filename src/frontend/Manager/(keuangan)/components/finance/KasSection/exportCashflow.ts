@@ -2,6 +2,9 @@ import ExcelJS from "exceljs";
 import { TransaksiKas } from "../types/types";
 
 export async function exportCashflowToExcel(transaksi: TransaksiKas[] = [], bulan?: string) {
+  if (typeof window === "undefined") {
+    throw new Error("Ekspor hanya dapat dijalankan di browser.");
+  }
   const periode = bulan || new Date().toISOString().slice(0, 7);
   const data = transaksi.filter((item) => item.tanggal.slice(0, 7) === periode);
   const sorted = [...data].sort((a, b) => a.tanggal.localeCompare(b.tanggal));
@@ -96,7 +99,7 @@ export async function exportCashflowToExcel(transaksi: TransaksiKas[] = [], bula
       worksheet.getCell(`I${r}`).value = 0;
       worksheet.getCell(`J${r}`).value = trx.nominal;
     }
-    worksheet.getCell(`K${r}`).value = { formula: `K${r - 1}+I${r}-J${r}` };
+    worksheet.getCell(`K${r}`).value = { formula: `K${r - 1}+I${r}-J${r}`, date1904: false };
   });
 
   const lastDataRow = currentRow + sorted.length - 1;
@@ -125,9 +128,9 @@ export async function exportCashflowToExcel(transaksi: TransaksiKas[] = [], bula
   worksheet.mergeCells(`B${totalRow}:H${totalRow}`);
   worksheet.getCell(`B${totalRow}`).value = `Total Per ${labelBulan}`;
   worksheet.getCell(`B${totalRow}`).font = { bold: true };
-  worksheet.getCell(`I${totalRow}`).value = { formula: `SUM(I${currentRow}:I${lastDataRow})` };
-  worksheet.getCell(`J${totalRow}`).value = { formula: `SUM(J${currentRow}:J${lastDataRow})` };
-  worksheet.getCell(`K${totalRow}`).value = { formula: `K${lastDataRow}` };
+  worksheet.getCell(`I${totalRow}`).value = { formula: `SUM(I${currentRow}:I${lastDataRow})`, date1904: false };
+  worksheet.getCell(`J${totalRow}`).value = { formula: `SUM(J${currentRow}:J${lastDataRow})`, date1904: false };
+  worksheet.getCell(`K${totalRow}`).value = { formula: `K${lastDataRow}`, date1904: false };
   ["I", "J", "K"].forEach((col) => {
     worksheet.getCell(`${col}${totalRow}`).numFmt = "#,##0";
     worksheet.getCell(`${col}${totalRow}`).font = { bold: true };
@@ -136,7 +139,7 @@ export async function exportCashflowToExcel(transaksi: TransaksiKas[] = [], bula
 
   worksheet.getCell(`F${summaryStart}`).value = "Saldo Akhir";
   worksheet.getCell(`F${summaryStart + 1}`).value = "Kas Beredar (Operasional)";
-  worksheet.getCell(`K${summaryStart}`).value = { formula: `K${totalRow}` };
+  worksheet.getCell(`K${summaryStart}`).value = { formula: `K${totalRow}`, date1904: false };
   worksheet.getCell(`K${summaryStart + 1}`).value = sorted
     .filter((t) => t.jenis === "kas_beredar")
     .reduce((sum, t) => sum + t.nominal, 0);
@@ -168,8 +171,12 @@ export async function exportCashflowToExcel(transaksi: TransaksiKas[] = [], bula
   const a = document.createElement("a");
   a.href = url;
   a.download = filename;
+  a.rel = "noopener";
+  a.style.display = "none";
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  window.URL.revokeObjectURL(url);
+  // Pencabutan object URL ditunda: sebagian browser membatalkan unduhan bila
+  // URL dicabut pada tick yang sama dengan klik.
+  window.setTimeout(() => window.URL.revokeObjectURL(url), 60_000);
 }

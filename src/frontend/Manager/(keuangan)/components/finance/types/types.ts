@@ -46,6 +46,7 @@ export type TransaksiKas = {
   bukti: string;
   sumber: SumberTransaksi;
   refId: string;
+  terminId?: string;
 };
 
 export type TerminPembayaran = {

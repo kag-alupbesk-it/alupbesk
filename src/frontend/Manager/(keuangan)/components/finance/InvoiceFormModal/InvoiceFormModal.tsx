@@ -88,7 +88,7 @@ export function InvoiceFormModal({ awal, onTutup }: Props) {
     setErrors((current) => ({ ...current, terminTotal: "" }));
     setTermin((daftar) =>
       daftar.map((item) =>
-        item.key === key
+        item.key === key && !item.lunas
           ? {
               ...item,
               persen: raw,
@@ -103,13 +103,17 @@ export function InvoiceFormModal({ awal, onTutup }: Props) {
     setErrors((current) => ({ ...current, terminTotal: "" }));
     setTermin((daftar) =>
       daftar.map((item) =>
-        item.key === key ? { ...item, nominal, persen: hitungPersen(nominal, total) } : item,
+        item.key === key && !item.lunas
+          ? { ...item, nominal, persen: hitungPersen(nominal, total) }
+          : item,
       ),
     );
   };
 
   const ubahFieldTermin = (key: string, patch: Partial<BarisTermin>) =>
-    setTermin((daftar) => daftar.map((item) => (item.key === key ? { ...item, ...patch } : item)));
+    setTermin((daftar) =>
+      daftar.map((item) => (item.key === key && !item.lunas ? { ...item, ...patch } : item)),
+    );
 
   const tambahBaris = () => {
     const sisa = Math.max(total - totalTermin, 0);
@@ -139,7 +143,11 @@ export function InvoiceFormModal({ awal, onTutup }: Props) {
   };
 
   const hapusBaris = (key: string) =>
-    setTermin((daftar) => (daftar.length <= 1 ? daftar : daftar.filter((item) => item.key !== key)));
+    setTermin((daftar) =>
+      daftar.length <= 1
+        ? daftar
+        : daftar.filter((item) => item.key !== key || item.lunas),
+    );
 
   const buatNomorOtomatis = () => {
     const tahun = new Date().getFullYear();
@@ -377,6 +385,11 @@ export function InvoiceFormModal({ awal, onTutup }: Props) {
                 <p className={s.metaText}>
                   Total termin {formatRp(totalTermin)} dari tagihan {formatRp(total)}
                 </p>
+                {termin.some((item) => item.lunas) && (
+                  <p className={s.metaText}>
+                    Termin yang sudah lunas tidak dapat diubah atau dihapus.
+                  </p>
+                )}
               </div>
               <button type="button" onClick={tambahBaris} className={s.ghostButton}>
                 <span aria-hidden="true" className={s.iconSm}>
@@ -422,6 +435,7 @@ export function InvoiceFormModal({ awal, onTutup }: Props) {
                           placeholder="DP / Termin 1"
                           aria-label={`Label termin ${index + 1}`}
                           aria-invalid={Boolean(errors[`label-${index}`])}
+                          disabled={item.lunas}
                           className={`${s.input} mt-0`}
                         />
                         {errors[`label-${index}`] && (
@@ -443,6 +457,7 @@ export function InvoiceFormModal({ awal, onTutup }: Props) {
                               onChange={(event) => ubahPersen(item.key, event.target.value)}
                               aria-label={`Persentase termin ${index + 1}`}
                               placeholder="0"
+                              disabled={item.lunas}
                               className="min-h-11 w-14 bg-transparent py-2 text-right text-xs text-on-surface outline-none placeholder:text-on-surface-variant/70 md:min-h-0"
                             />
                             <span className="text-xs font-semibold text-on-surface-variant">%</span>
@@ -451,6 +466,7 @@ export function InvoiceFormModal({ awal, onTutup }: Props) {
                             value={item.nominal}
                             onChange={(value) => ubahNominal(item.key, value)}
                             aria-label={`Nominal termin ${index + 1}`}
+                            disabled={item.lunas}
                             className="mt-0 min-w-[150px] flex-1"
                           />
                         </div>
@@ -470,6 +486,7 @@ export function InvoiceFormModal({ awal, onTutup }: Props) {
                           }}
                           aria-label={`Jatuh tempo termin ${index + 1}`}
                           aria-invalid={Boolean(errors[`jatuh-${index}`])}
+                          disabled={item.lunas}
                           className={`${s.input} mt-0`}
                         />
                         {errors[`jatuh-${index}`] && (
@@ -482,9 +499,9 @@ export function InvoiceFormModal({ awal, onTutup }: Props) {
                         <button
                           type="button"
                           onClick={() => hapusBaris(item.key)}
-                          disabled={termin.length <= 1}
+                          disabled={termin.length <= 1 || item.lunas}
                           aria-label={`Hapus termin ${index + 1}`}
-                          className={s.actionButtonDanger}
+                          className={`${s.actionButtonDanger} disabled:cursor-not-allowed disabled:opacity-40`}
                         >
                           <span aria-hidden="true" className={s.iconSm}>
                             delete
@@ -512,6 +529,7 @@ export function InvoiceFormModal({ awal, onTutup }: Props) {
                   <button
                     type="button"
                     onClick={isiSisaBarisTerakhir}
+                    disabled={termin[termin.length - 1]?.lunas}
                     className="rounded-lg bg-error/20 px-2 py-1 font-bold text-error hover:bg-error/30 transition-colors"
                   >
                     Isi Sisa Otomatis

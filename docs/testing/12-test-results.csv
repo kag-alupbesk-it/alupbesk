@@ -1,0 +1,37 @@
+ID,Kategori,Tujuan,Input,Expected result,Actual result,Status,Bukti
+K04-UT-01,Unit,Menolak nominal negatif,-0.01,Schema invalid,Schema invalid,PASS,financeStateSchema.test.ts
+K04-UT-02,Unit,Menerima nominal nol,0,Schema valid,Schema valid,PASS,financeStateSchema.test.ts
+K04-UT-03,Unit,Menerima nominal positif,1250.5,Schema valid,Schema valid,PASS,financeStateSchema.test.ts
+K04-UT-04,Unit,Menolak nominal kosong,String kosong,Schema invalid,Schema invalid,PASS,financeStateSchema.test.ts
+K04-UT-05,Unit,Menolak format angka nonnumerik,"1.250,00",Schema invalid,Schema invalid,PASS,financeStateSchema.test.ts
+K04-UT-06,Unit,Menerima batas maksimum numeric 15 2,9999999999999.99,Schema valid,Schema valid,PASS,financeStateSchema.test.ts
+K04-UT-07,Unit,Menolak nilai di atas batas maksimum,10000000000000.99,Schema invalid,Schema invalid,PASS,financeStateSchema.test.ts
+K04-API-01,API route bermock,Menolak nominal negatif sebelum save,PUT nominal -1,HTTP 400 dan save tidak dipanggil,HTTP 400 dan save tidak dipanggil,PASS,financeStateSchema.test.ts
+K04-API-02,API route bermock,Menerima nol dan memanggil save,PUT nominal 0,HTTP 200 dan save dipanggil,HTTP 200 dan save dipanggil,PASS,financeStateSchema.test.ts
+K11-API-01,API route bermock,Menolak perubahan termin lunas,PUT nominal termin berubah,HTTP 409 dan save tidak dipanggil,HTTP 409 PAID_TERMIN_CHANGED,PASS,financeStateSchema.test.ts
+K12-API-01,API route bermock,Menolak penghapusan invoice dibayar,PUT invoice dihapus,HTTP 409 dan save tidak dipanggil,HTTP 409 PAID_INVOICE_REMOVED,PASS,financeStateSchema.test.ts
+K11-UT-01,Unit,Menolak perubahan termin lunas,Nominal termin berubah,PAID_TERMIN_CHANGED,PAID_TERMIN_CHANGED,PASS,financeStateSchema.test.ts
+K12-UT-01,Unit,Menolak penghapusan invoice dibayar,Invoice berisi pembayaran,PAID_INVOICE_REMOVED,PAID_INVOICE_REMOVED,PASS,financeStateSchema.test.ts
+K11-UT-02,Unit,Menolak penghapusan transaksi pembayaran,Transaksi termin dihapus,PAID_PAYMENT_CHANGED,PAID_PAYMENT_CHANGED,PASS,financeStateSchema.test.ts
+K11-UT-03,Unit,Menolak link termin atau nominal yang tidak cocok,Termin ID berbeda,INVALID_TERMIN_PAYMENT,INVALID_TERMIN_PAYMENT,PASS,financeStateSchema.test.ts
+K16-UT-01,Unit,Membedakan action audit,Create edit delete,CREATE EDIT DELETE terpetakan,CREATE EDIT DELETE terpetakan,PASS,financeAudit.test.ts
+M06-UT-01-daily,Unit,Filter laporan harian,Fixture batas 1 hari,1 pesanan,1 pesanan,PASS,getFinancialsData.test.ts
+M06-UT-01-weekly,Unit,Filter laporan mingguan,Fixture batas 7 hari,2 pesanan,2 pesanan,PASS,getFinancialsData.test.ts
+M06-UT-01-monthly,Unit,Filter laporan bulanan,Fixture batas 30 hari,3 pesanan,3 pesanan,PASS,getFinancialsData.test.ts
+M06-UT-01-yearly,Unit,Filter laporan tahunan,Fixture batas 365 hari,4 pesanan,4 pesanan,PASS,getFinancialsData.test.ts
+M06-UT-02,Unit,Menangani periode tanpa data,Array pesanan kosong,Total pesanan 0,Total pesanan 0,PASS,getFinancialsData.test.ts
+M06-UT-03,Unit,Menguji batas tanggal awal dan akhir,Awal tanggal dan 23 59 59 999 akhir,2 pesanan dan revenue 200,2 pesanan dan revenue 200,PASS,getFinancialsData.test.ts
+M06-API-01-daily,API route bermock,Meneruskan periode harian,period daily,HTTP 200 dan service daily,HTTP 200 dan service daily,PASS,financials route.test.ts
+M06-API-01-weekly,API route bermock,Meneruskan periode mingguan,period weekly,HTTP 200 dan service weekly,HTTP 200 dan service weekly,PASS,financials route.test.ts
+M06-API-01-monthly,API route bermock,Meneruskan periode bulanan,period monthly,HTTP 200 dan service monthly,HTTP 200 dan service monthly,PASS,financials route.test.ts
+M06-API-01-yearly,API route bermock,Meneruskan periode tahunan,period yearly,HTTP 200 dan service yearly,HTTP 200 dan service yearly,PASS,financials route.test.ts
+M06-API-02,API route bermock,Menolak tanggal tidak lengkap atau invalid,startDate 2026-02-31,HTTP 400 dan service tidak dipanggil,HTTP 400 dan service tidak dipanggil,PASS,financials route.test.ts
+M06-API-03,API route bermock,Mengekspos error pengambilan laporan,Service melempar error,HTTP 500 REPORTS_UNAVAILABLE,HTTP 500 REPORTS_UNAVAILABLE,PASS,financials route.test.ts
+O02-UT-01,Unit,Menguji kalender dan zona waktu,Asia Jakarta dan fixture tanggal,Range daily weekly monthly yearly sesuai kalender,Range sesuai kalender Senin sampai Minggu,PASS,periodRange.test.ts
+O02-UT-02,Unit,Filter cashflow bulan dan hitung saldo penutup,Fixture Oktober November Desember,Arus November dan saldo sampai 30 November,Masuk 350 keluar 20 beredar 5 saldo 365,PASS,periodRange.test.ts
+O03-UT-01,Unit,Filter jumlah pesanan Owner berdasarkan periode,Pesanan beda batas tanggal dan status,Hanya tanggal pada bulan berjalan,ID first-day dan last-day,PASS,periodRange.test.ts
+O04-API-01,API route bermock dengan fixture,Samakan agregasi Overview dan detail Owner,Dua item dengan stok 0 dan 12,Count stok kritis dan grup rak sama dengan response detail,2 item 1 kritis 2 grup rak,PASS,inventoryConsistency.test.ts
+O05-API-01,API route bermock,Membedakan hasil kosong yang sukses,Query berhasil tanpa proyek,HTTP 200 success,HTTP 200 success,PASS,owner overview route.test.ts
+O05-API-02,API route bermock,Mengekspos kegagalan query proyek,Database tidak tersedia,Error bukan angka nol,HTTP 503 DATABASE_UNAVAILABLE,PASS,owner overview route.test.ts
+M11-UT-01,Unit kebijakan source,Merekam akses saat ini,Manager Owner Keuangan ke api owner,Manager dan Owner diizinkan Keuangan ditolak,True true false,PASS,roles.test.ts
+K15-UT-01,Unit in-memory,Membuat dan membaca workbook Excel,Dua transaksi masuk dan keluar,Worksheet CF baris terurut formula saldo,Workbook terbaca dengan urutan dan formula sesuai,PASS,generateCashflowExcel.test.ts

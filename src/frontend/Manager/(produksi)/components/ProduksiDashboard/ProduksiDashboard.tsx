@@ -28,7 +28,7 @@ type FilterStatus = AlurSPK | "all";
 
 interface StatCardProps {
   alur: AlurSPK;
-  value: number;
+  value: number | string;
   icon: LucideIcon;
   // Kartu yang sedang aktif sebagai filter, supaya terlihat ter-highlight.
   aktif: boolean;
@@ -75,7 +75,7 @@ function StatCard({ alur, value, icon: Icon, aktif, onPilih }: StatCardProps) {
 }
 
 export function ProduksiDashboard() {
-  const { spk, spkPerluGambar } = useProduksi();
+  const { spk, spkPerluGambar, loading, error } = useProduksi();
   const [search, setSearch] = useState("");
   const [userFilter, setUserFilter] = useState<FilterStatus | null>(null);
   const focus = useFocusValue();
@@ -212,31 +212,37 @@ export function ProduksiDashboard() {
         </div>
       </section>
 
+      {error && (
+        <p role="alert" className="rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-300">
+          {error}
+        </p>
+      )}
+
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           alur="butuh_gambar"
-          value={hitungAlur.butuh_gambar}
+          value={loading ? "…" : hitungAlur.butuh_gambar}
           icon={Send}
           aktif={filter === "butuh_gambar"}
           onPilih={() => setUserFilter(filter === "butuh_gambar" ? "all" : "butuh_gambar")}
         />
         <StatCard
           alur="menunggu_acc"
-          value={hitungAlur.menunggu_acc}
+          value={loading ? "…" : hitungAlur.menunggu_acc}
           icon={Clock3}
           aktif={filter === "menunggu_acc"}
           onPilih={() => setUserFilter(filter === "menunggu_acc" ? "all" : "menunggu_acc")}
         />
         <StatCard
           alur="dalam_produksi"
-          value={hitungAlur.dalam_produksi}
+          value={loading ? "…" : hitungAlur.dalam_produksi}
           icon={Factory}
           aktif={filter === "dalam_produksi"}
           onPilih={() => setUserFilter(filter === "dalam_produksi" ? "all" : "dalam_produksi")}
         />
         <StatCard
           alur="siap_kirim"
-          value={hitungAlur.siap_kirim}
+          value={loading ? "…" : hitungAlur.siap_kirim}
           icon={CheckCircle2}
           aktif={filter === "siap_kirim"}
           onPilih={() => setUserFilter(filter === "siap_kirim" ? "all" : "siap_kirim")}
@@ -280,7 +286,7 @@ export function ProduksiDashboard() {
             </div>
           </div>
           <span className="w-fit rounded-full border border-outline/30 bg-surface-variant/50 px-3 py-1.5 text-[10px] font-bold text-on-surface-variant">
-            {spkTersaring.length} dari {spk.length} SPK
+            {loading ? "Memuat data SPK..." : `${spkTersaring.length} dari ${spk.length} SPK`}
           </span>
         </div>
 

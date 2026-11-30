@@ -14,11 +14,11 @@ export function getFinancialsData(period = "monthly", opts?: { startDate?: strin
   const hasRange = !!(opts?.startDate || opts?.endDate);
   if (hasRange && opts?.startDate && opts?.endDate) {
     const start = new Date(opts.startDate + "T00:00:00").getTime();
-    const end = new Date(opts.endDate + "T23:59:59").getTime();
-    windowMs = Math.max(1, end - start);
+    const endExclusive = new Date(opts.endDate + "T00:00:00").getTime() + 86400000;
+    windowMs = Math.max(1, endExclusive - start);
     current = orders.filter((order) => {
       const at = new Date(order.createdAt).getTime();
-      return at >= start && at <= end;
+      return at >= start && at < endExclusive;
     });
   } else {
     const days = periodDays(period);
@@ -69,7 +69,7 @@ export function getFinancialsData(period = "monthly", opts?: { startDate?: strin
     let end: number;
     if (hasRange && opts?.startDate && opts?.endDate) {
       const s = new Date(opts.startDate + "T00:00:00").getTime();
-      const e = new Date(opts.endDate + "T23:59:59").getTime();
+      const e = new Date(opts.endDate + "T00:00:00").getTime() + 86400000;
       start = s + index * ((e - s) / bucketCount);
       end = s + (index + 1) * ((e - s) / bucketCount);
     } else {
@@ -94,8 +94,8 @@ export function getFinancialsData(period = "monthly", opts?: { startDate?: strin
     } else if (opts?.startDate && opts?.endDate) {
       const at = new Date(order.createdAt).getTime();
       const start = new Date(opts.startDate + "T00:00:00").getTime();
-      const end = new Date(opts.endDate + "T23:59:59").getTime();
-      if (at < start || at > end) continue;
+      const endExclusive = new Date(opts.endDate + "T00:00:00").getTime() + 86400000;
+      if (at < start || at >= endExclusive) continue;
     } else {
       if (!withinDays(order.createdAt, now, periodDays(period))) continue;
     }
