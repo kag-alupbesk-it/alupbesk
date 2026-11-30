@@ -90,7 +90,6 @@ create table if not exists products (
     stock       integer not null default 0 check (stock >= 0),
     img         text,
     datasheet   text,
-    best_seller boolean not null default false,
     sold_count  integer not null default 0,
     highlights  jsonb not null default '[]',   -- string[]
     specs       jsonb not null default '[]',   -- [{label, value}]
