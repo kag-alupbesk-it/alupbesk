@@ -35,6 +35,14 @@ function badgeJenis(jenis: JenisTransaksi) {
   return s.badgeBonedar;
 }
 
+// Nominal kas tidak boleh negatif. Tanda minus tidak dibuang diam-diam agar
+// pengguna menerima pesan validasi, bukan nilai yang berubah tanpa penjelasan.
+function bacaNominal(raw: string): { nilai: number; negatif: boolean } {
+  const negatif = raw.includes("-");
+  const nilai = Number(raw.replace(/\D/g, "")) || 0;
+  return { nilai, negatif };
+}
+
 function FormKas() {
   const { tambahTransaksi, opsiKategori, opsiPerson, opsiPos, tambahOpsi } = useFinance();
   const [jenis, setJenis] = useState<JenisTransaksi>("kas_keluar");
@@ -60,6 +68,7 @@ function FormKas() {
     if (!tanggal) validasi.tanggal = "Tanggal wajib diisi.";
     if (!uraian.trim()) validasi.uraian = "Deskripsi wajib diisi.";
     if (nominal <= 0) validasi.nominal = "Jumlah harus lebih dari Rp 0.";
+    if (errors.nominal) validasi.nominal = errors.nominal;
     if (jenis === "kas_keluar" && !person.trim())
       validasi.person = "Penerima wajib diisi untuk pengeluaran.";
     setErrors(validasi);
@@ -155,9 +164,12 @@ function FormKas() {
             inputMode="numeric"
             value={nominal > 0 ? new Intl.NumberFormat("id-ID").format(nominal) : ""}
             onChange={(event) => {
-              const angka = Number(event.target.value.replace(/\D/g, "")) || 0;
-              setNominal(angka);
-              setErrors((current) => ({ ...current, nominal: "" }));
+              const { nilai, negatif } = bacaNominal(event.target.value);
+              setNominal(nilai);
+              setErrors((current) => ({
+                ...current,
+                nominal: negatif ? "Nominal tidak boleh negatif." : "",
+              }));
             }}
             placeholder="0"
             aria-label="Jumlah rupiah"
@@ -371,6 +383,7 @@ function ModalEditTransaksi({
     if (!tanggal) validasi.tanggal = "Tanggal wajib diisi.";
     if (!uraian.trim()) validasi.uraian = "Deskripsi wajib diisi.";
     if (nominal <= 0) validasi.nominal = "Jumlah harus lebih dari Rp 0.";
+    if (errors.nominal) validasi.nominal = errors.nominal;
     setErrors(validasi);
     if (Object.keys(validasi).length > 0) return;
 
@@ -473,9 +486,12 @@ function ModalEditTransaksi({
                 inputMode="numeric"
                 value={nominal > 0 ? new Intl.NumberFormat("id-ID").format(nominal) : ""}
                 onChange={(event) => {
-                  const angka = Number(event.target.value.replace(/\D/g, "")) || 0;
-                  setNominal(angka);
-                  setErrors((current) => ({ ...current, nominal: "" }));
+                  const { nilai, negatif } = bacaNominal(event.target.value);
+                  setNominal(nilai);
+                  setErrors((current) => ({
+                    ...current,
+                    nominal: negatif ? "Nominal tidak boleh negatif." : "",
+                  }));
                 }}
                 placeholder="0"
                 aria-label="Jumlah rupiah"
@@ -640,6 +656,7 @@ function ModalKembalikan({
       setError(`Nominal pengembalian melebihi sisa kas beredar (${formatRp(sisa)}).`);
       return;
     }
+    if (error) return;
     tambahTransaksi({
       tanggal,
       jenis: "kas_masuk",
@@ -709,8 +726,9 @@ function ModalKembalikan({
               inputMode="numeric"
               value={nominal > 0 ? new Intl.NumberFormat("id-ID").format(nominal) : ""}
               onChange={(event) => {
-                setNominal(Number(event.target.value.replace(/\D/g, "")) || 0);
-                setError("");
+                const { nilai, negatif } = bacaNominal(event.target.value);
+                setNominal(nilai);
+                setError(negatif ? "Nominal tidak boleh negatif." : "");
               }}
               placeholder="0"
               aria-invalid={Boolean(error)}
@@ -754,7 +772,7 @@ function ModalKembalikan({
 
 export function KasSection() {
   const readOnly = useReadOnly();
-  const { state, opsiKategori, clearToast, tambahTransaksi } = useFinance();
+  const { state, opsiKategori, clearToast, tambahTransaksi, setToast } = useFinance();
   const [filterJenis, setFilterJenis] = useState<"all" | JenisTransaksi>("all");
   const [filterKategori, setFilterKategori] = useState<"all" | KategoriBiaya>("all");
   const [cari, setCari] = useState("");
@@ -779,6 +797,15 @@ export function KasSection() {
 
   const sisaBeredar = (item: TransaksiKas) =>
     Math.max(item.nominal - (pengembalianBeredar.get(item.id) ?? 0), 0);
+
+  const handleExportExcel = async () => {
+    try {
+      await exportCashflowToExcel(state.transaksi, bulan);
+      setToast("Berkas cash flow berhasil dibuat dan diunduh.");
+    } catch (error) {
+      setToast(error instanceof Error ? `Ekspor gagal: ${error.message}` : "Ekspor gagal dibuat.");
+    }
+  };
 
   const handleImportExcel = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -892,7 +919,7 @@ export function KasSection() {
             </label>
             <button
               type="button"
-              onClick={() => exportCashflowToExcel(state.transaksi, bulan)}
+              onClick={handleExportExcel}
               className="bg-emerald-600/90 hover:bg-emerald-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all shadow-sm whitespace-nowrap"
             >
               <FileSpreadsheet className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
