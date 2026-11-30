@@ -116,7 +116,8 @@ export default function PesananSection() {
           <div>
             <p className="text-[10px] uppercase tracking-widest text-on-surface-variant font-bold mb-1">Ringkasan Progres</p>
             <p className="text-2xl font-bold text-on-surface font-headline">
-              {totalOrders} <span className="text-sm font-semibold text-on-surface-variant">pesanan</span>
+              {loading ? "Memuat..." : totalOrders}{" "}
+              <span className="text-sm font-semibold text-on-surface-variant">pesanan</span>
             </p>
           </div>
           <div className="flex flex-wrap gap-2 text-[11px]">

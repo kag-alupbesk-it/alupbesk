@@ -1,0 +1,18 @@
+ID,Role/Modul,Jenis test,Expected result,Actual result,Status,Lokasi bukti
+AUD-TS-01,Semua,TypeScript,No type errors,tsc --noEmit exit code 0,PASS,package.json dan output audit
+AUD-LINT-01,Repository,ESLint,No lint errors,9 errors dan 15 warnings pada file di luar perubahan,FAIL,npm.cmd run lint
+AUD-LINT-02,16 file berubah,ESLint,Tidak ada lint error pada file yang ditinjau,ESLint terarah tanpa error atau warning,PASS,working tree
+AUD-BUILD-01,Project,Production build,Build selesai,Build selesai pada retry; advisory keamanan Next.js tetap ditampilkan,PASS,npm.cmd run build
+AUD-XLSX-01,Keuangan,Runtime workbook,Workbook valid dan dapat dibaca ulang,Worksheet CF dan fixture BBT-1 dibaca dari buffer ExcelJS,PASS,generateCashflowExcel.ts
+AUD-DIFF-01,Repository,Patch check,Tidak ada whitespace error,git diff --check tanpa error,PASS,git diff --check
+K-04,Keuangan,Functional/API,Nominal negatif ditolak server-side,API tidak dijalankan; schema state masih berisi unknown[],NOT RUN,finance-store/route.ts
+K-11,Keuangan,Integration,Invoice dan ledger konsisten setelah edit termin lunas,Database/API tidak dijalankan; kebijakan edit pembayaran belum dikonfirmasi,NOT RUN,FinanceStore.tsx
+K-12,Keuangan,Integration,Invoice lunas tidak meninggalkan transaksi yatim,Database/API tidak dijalankan; guard yang ada berada pada reducer/UI,NOT RUN,FinanceStore.tsx dan finance-store/route.ts
+K-15,Keuangan,Regression browser,Unduhan XLSX aktual dapat dibuka,Generator backend diuji in-memory; klik unduh browser tidak diuji,NOT RUN,KasSection/exportCashflow.ts
+K-16,Keuangan,Integration audit,CREATE/EDIT/DELETE tersimpan dengan actor dan detail,API/database tidak diuji; insert audit best-effort,NOT RUN,finance-store/route.ts dan auditStore.ts
+M-06,Manajer,API/integration,Laporan berubah sesuai periode,Endpoint tidak dipanggil,NOT RUN,ReportsSection.tsx dan api/manager/financials/route.ts
+O-02,Owner,Data consistency,Overview dan drill-down memakai periode yang sama,Replay tidak dilakukan; total overview saat ini mengakumulasi seluruh transaksi,NOT RUN,getOwnerOverview.ts
+O-03,Owner,Data consistency,Overview dan daftar pesanan konsisten pada definisi periode yang sama,Replay tidak dilakukan; overview 30 hari sedangkan daftar menghitung seluruh pesanan,NOT RUN,getOwnerOverview.ts dan PesananSection.tsx
+O-04,Owner,Data consistency,Overview dan detail Inventory selaras pada snapshot yang sama,Replay tidak dilakukan; source Owner tampak diselaraskan ke gudang_inventory_items,NOT RUN,getOwnerOverview.ts dan api/gudang/inventory/route.ts
+O-05,Owner,Data consistency,Overview Proyek/Produksi mencerminkan query yang berhasil,Replay tidak dilakukan; exception listPMOrders disamarkan menjadi array kosong,NOT RUN,getOwnerOverview.ts
+M-11,Manajer/Owner,Authorization API,Respons sesuai kebijakan role,API tidak diuji ulang; matriks source mengizinkan Manager membaca /api/owner,NOT RUN,roles.ts dan proxy.ts

@@ -31,8 +31,16 @@ const IKON_STATUS: Record<StatusInvoice, string> = {
 };
 
 function ModalHapusInvoice({ invoice, onTutup }: { invoice: Invoice; onTutup: () => void }) {
-  const { hapusInvoice } = useFinance();
+  const { hapusInvoice, state } = useFinance();
   const belumLunas = invoice.termin.filter((item) => !item.lunas);
+  const adaPembayaranTercatat =
+    invoice.termin.some((item) => item.lunas) ||
+    state.transaksi.some(
+      (item) =>
+        item.jenis === "kas_masuk" &&
+        item.sumber === "termin" &&
+        item.refId === invoice.id,
+    );
 
   return (
     <div className={s.modalOverlay} onMouseDown={(event) => event.target === event.currentTarget && onTutup()}>
@@ -67,22 +75,28 @@ function ModalHapusInvoice({ invoice, onTutup }: { invoice: Invoice; onTutup: ()
               </>
             )}
           </p>
+          {adaPembayaranTercatat && (
+            <p role="alert" className="text-xs font-medium text-error">
+              Invoice yang sudah memiliki pembayaran tidak dapat dihapus agar histori kas tetap utuh.
+            </p>
+          )}
           <div className="flex justify-end gap-2">
             <button type="button" onClick={onTutup} className={s.secondaryButton}>
               Batal
             </button>
             <button
               type="button"
+              disabled={adaPembayaranTercatat}
               onClick={() => {
                 hapusInvoice(invoice.id);
                 onTutup();
               }}
-              className={s.dangerButton}
+              className={`${s.dangerButton} disabled:cursor-not-allowed disabled:opacity-50`}
             >
               <span aria-hidden="true" className={s.iconSm}>
                 delete
               </span>
-              Hapus
+              {adaPembayaranTercatat ? "Tidak dapat dihapus" : "Hapus"}
             </button>
           </div>
         </div>

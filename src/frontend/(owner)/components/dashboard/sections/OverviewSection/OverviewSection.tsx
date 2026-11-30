@@ -72,12 +72,12 @@ export default function OverviewSection() {
   const cards = data?.cards ?? [];
   const attention = data?.attention ?? [];
   const cashflow = data?.cashflow ?? [];
-  const totals = data?.totals ?? { saldo: 0, totalMasuk: 0, totalKeluar: 0 };
+  const totals = data?.totals ?? { saldo: 0, totalMasuk: 0, totalKeluar: 0, totalBeredar: 0 };
   const registrations = data?.registrations ?? [];
   const activities = data?.activities ?? [];
   const sysStatus = data?.systemStatus ?? { serverGudang: "--", dbLatency: "--" };
 
-  const maxCash = Math.max(1, ...cashflow.flatMap((point) => [point.masuk, point.keluar]));
+  const maxCash = Math.max(1, ...cashflow.flatMap((point) => [point.masuk, point.keluar, point.beredar]));
   const toX = (index: number) =>
     cashflow.length > 1 ? (index / (cashflow.length - 1)) * 1000 : 500;
   const toY = (value: number) => 300 - (value / maxCash) * 250;
@@ -86,6 +86,9 @@ export default function OverviewSection() {
     .join(" ");
   const expensePoints = cashflow
     .map((point, index) => `${toX(index)},${toY(point.keluar)}`)
+    .join(" ");
+  const circulatingPoints = cashflow
+    .map((point, index) => `${toX(index)},${toY(point.beredar)}`)
     .join(" ");
   const areaFrom = (points: string) =>
     points ? `M ${points.replace(/ /g, " L ")} L 1000,300 L 0,300 Z` : "";
@@ -200,6 +203,10 @@ export default function OverviewSection() {
                 <span className={styles.legendDotExpense} />
                 <span className={styles.legendLabel}>Pengeluaran</span>
               </div>
+              <div className={styles.chartLegendItem}>
+                <span className="h-2 w-2 rounded-full bg-violet-400" />
+                <span className={styles.legendLabel}>Kas Beredar</span>
+              </div>
             </div>
           </div>
           <div className={styles.chartContainer}>
@@ -234,6 +241,13 @@ export default function OverviewSection() {
                 strokeWidth="2"
               />
               <polyline
+                points={circulatingPoints}
+                fill="none"
+                stroke="#a78bfa"
+                strokeLinecap="round"
+                strokeWidth="2"
+              />
+              <polyline
                 points={incomePoints}
                 fill="none"
                 stroke="#dba501"
@@ -258,6 +272,10 @@ export default function OverviewSection() {
             <span className={styles.chartTotalItem}>
               <span className={styles.chartTotalLabel}>Pengeluaran</span>
               <span className={styles.chartTotalValue}>{formatRp(totals.totalKeluar)}</span>
+            </span>
+            <span className={styles.chartTotalItem}>
+              <span className={styles.chartTotalLabel}>Kas Beredar</span>
+              <span className={styles.chartTotalValue}>{formatRp(totals.totalBeredar)}</span>
             </span>
             <span className={styles.chartTotalItem}>
               <span className={styles.chartTotalLabel}>Saldo</span>

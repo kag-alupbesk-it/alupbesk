@@ -34,6 +34,7 @@ export interface OwnerCashPoint {
   label: string;
   masuk: number;
   keluar: number;
+  beredar: number;
 }
 
 export interface OwnerOverview {
@@ -41,7 +42,7 @@ export interface OwnerOverview {
   cards: OwnerDivisionCard[];
   attention: OwnerAttentionItem[];
   cashflow: OwnerCashPoint[];
-  totals: { saldo: number; totalMasuk: number; totalKeluar: number };
+  totals: { saldo: number; totalMasuk: number; totalKeluar: number; totalBeredar: number };
   registrations: Registration[];
   activities: Activity[];
   systemStatus: SystemStatus;
