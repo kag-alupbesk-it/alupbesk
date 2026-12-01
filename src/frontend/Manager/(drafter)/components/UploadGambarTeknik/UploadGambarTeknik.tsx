@@ -7,8 +7,6 @@ import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
-  FileUp,
-  Info,
   Send,
   UploadCloud,
   X,
@@ -18,7 +16,7 @@ import { FileCard, PreviewGambar } from "../../../(produksi)/components/shared/B
 import { DownloadDrawingButton } from "../../../(pm)/components/shared/DownloadDrawingButton/DownloadDrawingButton";
 import { StatusGambarBadge } from "../../../(produksi)/components/shared/StatusBadge/StatusBadge";
 import type { BerkasGambar } from "../../../(produksi)/types/types";
-import { formatTanggal, getInisial } from "../../../(produksi)/utils/format/format";
+import { formatTanggal } from "../../../(produksi)/utils/format/format";
 
 const TIPE_DITERIMA = [".pdf", ".jpg", ".jpeg", ".png"];
 const MAX_FILE_SIZE = 5 * 1024 * 1024;

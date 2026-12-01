@@ -1,5 +1,5 @@
 import { db } from "@/services/supabase";
-import type { PMOrderMutation, PMOrderResult, PMProjectStatus } from "./types";
+import type { PMOrderMutation, PMOrderResult } from "./types";
 import type { PMProductionStage } from "@/services/pm/types";
 import { getTechnicalDrawingUrls } from "./drawings/getTechnicalDrawingUrls";
 import { ensureFieldDeliveryForOrder } from "@/backend/modules/field/ensureFieldDeliveryForOrder";

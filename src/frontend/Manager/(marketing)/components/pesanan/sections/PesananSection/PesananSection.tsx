@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, useEffect } from "react";
+import { useCallback, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import * as s from "../../style/style";
 import PesananTable from "../PesananTable/PesananTable";
@@ -16,16 +16,21 @@ import { usePollingResource } from "@/frontend/shared/hooks/usePollingResource";
 import { useCustomRequests } from "@/frontend/shared/customRequests/useCustomRequests";
 
 type PesananTab = "produk" | "kustom";
+type PesananTabSelection = { requestId: string | null; tab: PesananTab };
 
 export default function PesananSection() {
   const searchParams = useSearchParams();
-  const [tab, setTab] = useState<PesananTab>(searchParams.has("requestId") ? "kustom" : "produk");
-
-  useEffect(() => {
-    if (searchParams.has("requestId")) {
-      setTab("kustom");
-    }
-  }, [searchParams]);
+  const requestId = searchParams.get("requestId");
+  const hasRequestId = searchParams.has("requestId");
+  const [tabSelection, setTabSelection] = useState<PesananTabSelection>({
+    requestId: null,
+    tab: "produk",
+  });
+  const tab =
+    hasRequestId && tabSelection.requestId !== requestId ? "kustom" : tabSelection.tab;
+  const selectTab = (nextTab: PesananTab) => {
+    setTabSelection({ requestId: hasRequestId ? requestId : null, tab: nextTab });
+  };
 
   const loadOrders = useCallback(() => marketingApi.getOrders(), []);
   const { data: orders, loading, error: loadError, refresh } = usePollingResource<MarketingOrder[]>(loadOrders, []);
@@ -120,10 +125,10 @@ export default function PesananSection() {
       </div>
 
       <div className="mb-6 inline-flex items-center gap-1 rounded-xl border border-outline/25 bg-primary-container p-1">
-        <button type="button" aria-pressed={tab === "produk"} onClick={() => setTab("produk")} className={`rounded-lg px-4 py-2 text-xs font-bold transition-colors ${tab === "produk" ? "bg-secondary text-primary shadow-sm" : "text-on-surface-variant hover:text-on-surface"}`}>
+        <button type="button" aria-pressed={tab === "produk"} onClick={() => selectTab("produk")} className={`rounded-lg px-4 py-2 text-xs font-bold transition-colors ${tab === "produk" ? "bg-secondary text-primary shadow-sm" : "text-on-surface-variant hover:text-on-surface"}`}>
           Pesanan Produk <span className="ml-1 opacity-70">{orders.length}</span>
         </button>
-        <button type="button" aria-pressed={tab === "kustom"} onClick={() => setTab("kustom")} className={`rounded-lg px-4 py-2 text-xs font-bold transition-colors ${tab === "kustom" ? "bg-secondary text-primary shadow-sm" : "text-on-surface-variant hover:text-on-surface"}`}>
+        <button type="button" aria-pressed={tab === "kustom"} onClick={() => selectTab("kustom")} className={`rounded-lg px-4 py-2 text-xs font-bold transition-colors ${tab === "kustom" ? "bg-secondary text-primary shadow-sm" : "text-on-surface-variant hover:text-on-surface"}`}>
           Request Kustom <span className={`ml-1 ${customRequests.length > 0 ? "text-secondary" : "opacity-70"}`}>{customRequests.length}</span>
         </button>
       </div>

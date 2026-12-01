@@ -7,7 +7,7 @@ import { StatusGambarBadge } from "../../../(produksi)/components/shared/StatusB
 import { PreviewGambar } from "../../../(produksi)/components/shared/BerkasPreview/BerkasPreview";
 import { DownloadDrawingButton } from "../../../(pm)/components/shared/DownloadDrawingButton/DownloadDrawingButton";
 import { formatTanggal, getInisial } from "../../../(produksi)/utils/format/format";
-import { Clock3, FileUp, Layers, CheckCircle2, AlertCircle, Building2, Ruler } from "lucide-react";
+import { FileUp } from "lucide-react";
 
 export function DrafterDashboard() {
   const { spk, spkPerluGambar, loading, error, clearError } = useDrafter();

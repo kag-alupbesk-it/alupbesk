@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import * as s from "../../style/style";
 import { customApi } from "@/services/api/index";
@@ -42,17 +42,16 @@ export default function CustomRequestsSection({
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<CustomRequest | null>(null);
   const [showDetail, setShowDetail] = useState(false);
+  const [dismissedRequestId, setDismissedRequestId] = useState<string | null>(null);
   const [statusBusy, setStatusBusy] = useState(false);
   const [statusError, setStatusError] = useState("");
 
-  useEffect(() => {
-    if (requestId && requests.length > 0) {
-      const request = requests.find((r) => r.id === requestId);
-      if (request) {
-        openDetail(request);
-      }
-    }
-  }, [requestId, requests]);
+  const requestFromUrl =
+    requestId && requestId !== dismissedRequestId
+      ? requests.find((request) => request.id === requestId) ?? null
+      : null;
+  const detailRequest = requestFromUrl ?? selected;
+  const detailIsOpen = Boolean(requestFromUrl) || showDetail;
 
   const filtered = requests.filter((request) => {
     const matchSearch =
@@ -76,17 +75,18 @@ export default function CustomRequestsSection({
   const paginated = filtered.slice((safePage - 1) * 5, safePage * 5);
 
   const openDetail = (request: CustomRequest) => {
+    if (requestId) setDismissedRequestId(requestId);
     setSelected(request);
     setStatusError("");
     setShowDetail(true);
   };
 
   const handleStatusChange = async (status: CustomRequestStatus) => {
-    if (!selected) return;
+    if (!detailRequest) return;
     setStatusBusy(true);
     setStatusError("");
     try {
-      await customApi.updateStatus(selected.id, status);
+      await customApi.updateStatus(detailRequest.id, status);
       refresh();
     } catch (reason) {
       setStatusError(reason instanceof Error ? reason.message : "Status gagal diubah.");
@@ -225,11 +225,16 @@ export default function CustomRequestsSection({
       )}
 
       <CustomRequestDetailModal
-        isOpen={showDetail}
-        request={selected}
+        isOpen={detailIsOpen}
+        request={detailRequest}
         canEditStatus={!readOnly}
         statusBusy={statusBusy}
-        onClose={() => { setShowDetail(false); setSelected(null); setStatusError(""); }}
+        onClose={() => {
+          if (requestId) setDismissedRequestId(requestId);
+          setShowDetail(false);
+          setSelected(null);
+          setStatusError("");
+        }}
         onStatusChange={handleStatusChange}
       />
     </>

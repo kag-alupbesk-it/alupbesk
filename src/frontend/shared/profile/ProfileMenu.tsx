@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { request } from "@/services/api/request";
 import { getSupabaseBrowserClient } from "@/services/supabaseBrowser";
 import type { AuthenticatedProfile } from "@/backend/auth/getAuthenticatedProfile";
+import { useTheme } from "@/app/ThemeContext";
 import { useLanguage } from "@/frontend/shared/i18n/LanguageProvider";
 import type { MessageKey } from "@/frontend/shared/i18n/translations";
 
@@ -23,6 +25,7 @@ const roleLabelKeys: Record<string, MessageKey> = {
 
 export default function ProfileMenu() {
   const router = useRouter();
+  const { theme } = useTheme();
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [profile, setProfile] = useState<AuthenticatedProfile | null>(null);
@@ -76,6 +79,7 @@ export default function ProfileMenu() {
   }
 
   const initial = profile?.name?.trim().charAt(0).toUpperCase() ?? "";
+  const modalThemeClass = theme === "dark" ? "manager-dark" : "manager-light";
 
   async function handleSaveSettings(e: React.FormEvent) {
     e.preventDefault();
@@ -193,116 +197,133 @@ export default function ProfileMenu() {
       )}
 
       {/* Settings Modal */}
-      {showSettingsModal && (
-        <div className="fixed inset-0 z-[120] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-surface-container border border-outline/25 rounded-2xl w-full max-w-md p-6 shadow-2xl text-on-surface">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-bold">{t("commonProfileSettings")}</h3>
-              <button
-                onClick={() => setShowSettingsModal(false)}
-                aria-label={t("commonClose")}
-                className="text-on-surface/50 hover:text-on-surface"
-              >
-                <span className="material-symbols-outlined">close</span>
-              </button>
+      {showSettingsModal &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div className={`${modalThemeClass} fixed inset-0 z-[120] flex items-center justify-center overflow-y-auto bg-black/60 p-4 backdrop-blur-sm`}>
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="profile-settings-title"
+              className="my-auto max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-outline/25 bg-surface-container p-6 text-on-surface shadow-2xl"
+            >
+              <div className="mb-4 flex items-center justify-between">
+                <h3 id="profile-settings-title" className="text-lg font-bold">{t("commonProfileSettings")}</h3>
+                <button
+                  onClick={() => setShowSettingsModal(false)}
+                  aria-label={t("commonClose")}
+                  className="text-on-surface/50 hover:text-on-surface"
+                >
+                  <span className="material-symbols-outlined">close</span>
+                </button>
+              </div>
+
+              {settingsError && <p className="mb-3 text-xs text-red-400">{settingsError}</p>}
+              {settingsSuccess && <p className="mb-3 text-xs text-emerald-400">{t("commonProfileUpdated")}</p>}
+
+              <form onSubmit={handleSaveSettings} className="space-y-4">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-on-surface/70">
+                    {t("fullName")}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={nameInput}
+                    onChange={(e) => setNameInput(e.target.value)}
+                    className="w-full rounded-xl border border-outline/30 bg-primary-container px-3 py-2.5 text-sm text-on-surface focus:border-secondary focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-on-surface/70">
+                    {t("email")}
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={emailInput}
+                    onChange={(e) => setEmailInput(e.target.value)}
+                    className="w-full rounded-xl border border-outline/30 bg-primary-container px-3 py-2.5 text-sm text-on-surface focus:border-secondary focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className={`mb-1 block text-xs font-semibold uppercase tracking-wider ${passwordInput.length > 0 && passwordInput.length < 8 ? "text-red-500" : "text-on-surface/70"}`}>
+                    {t("commonNewPasswordOptional")}
+                  </label>
+                  <input
+                    type="password"
+                    placeholder={t("commonPasswordMinHint")}
+                    value={passwordInput}
+                    onChange={(e) => setPasswordInput(e.target.value)}
+                    className="w-full rounded-xl border border-outline/30 bg-primary-container px-3 py-2.5 text-sm text-on-surface focus:border-secondary focus:outline-none"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-3 pt-4">
+                  <button
+                    type="button"
+                    onClick={() => setShowSettingsModal(false)}
+                    className="rounded-xl border border-outline/30 px-4 py-2 text-xs font-bold text-on-surface hover:bg-surface-variant"
+                  >
+                    {t("cancel")}
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingSettings || (passwordInput.length > 0 && passwordInput.length < 8)}
+                    className="rounded-xl bg-secondary px-5 py-2 text-xs font-bold text-primary hover:brightness-110 disabled:opacity-50"
+                  >
+                    {savingSettings ? t("commonSavingChanges") : t("commonSaveChanges")}
+                  </button>
+                </div>
+              </form>
             </div>
+          </div>,
+          document.body,
+        )}
 
-            {settingsError && <p className="text-xs text-red-400 mb-3">{settingsError}</p>}
-            {settingsSuccess && <p className="text-xs text-emerald-400 mb-3">{t("commonProfileUpdated")}</p>}
-
-            <form onSubmit={handleSaveSettings} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-on-surface/70 mb-1">
-                  {t("fullName")}
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={nameInput}
-                  onChange={(e) => setNameInput(e.target.value)}
-                  className="w-full rounded-xl border border-outline/30 bg-primary-container px-3 py-2.5 text-sm text-on-surface focus:border-secondary focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-on-surface/70 mb-1">
-                  {t("email")}
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={emailInput}
-                  onChange={(e) => setEmailInput(e.target.value)}
-                  className="w-full rounded-xl border border-outline/30 bg-primary-container px-3 py-2.5 text-sm text-on-surface focus:border-secondary focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className={`block text-xs font-semibold uppercase tracking-wider mb-1 ${passwordInput.length > 0 && passwordInput.length < 8 ? "text-red-500" : "text-on-surface/70"}`}>
-                  {t("commonNewPasswordOptional")}
-                </label>
-                <input
-                  type="password"
-                  placeholder={t("commonPasswordMinHint")}
-                  value={passwordInput}
-                  onChange={(e) => setPasswordInput(e.target.value)}
-                  className="w-full rounded-xl border border-outline/30 bg-primary-container px-3 py-2.5 text-sm text-on-surface focus:border-secondary focus:outline-none"
-                />
-              </div>
-
-              <div className="flex justify-end gap-3 pt-4">
+      {/* Logout Confirmation Modal */}
+      {showLogoutModal &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div className={`${modalThemeClass} fixed inset-0 z-[120] flex items-center justify-center overflow-y-auto bg-black/60 p-4 backdrop-blur-sm`}>
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="logout-confirm-title"
+              aria-describedby="logout-confirm-description"
+              className="my-auto w-full max-w-sm rounded-2xl border border-outline/25 bg-surface-container p-6 text-center text-on-surface shadow-2xl"
+            >
+              <span className="material-symbols-outlined mb-3 text-[48px] text-amber-400">
+                warning
+              </span>
+              <h3 id="logout-confirm-title" className="mb-2 text-lg font-bold">{t("commonConfirmLogout")}</h3>
+              <p id="logout-confirm-description" className="mb-6 text-sm text-on-surface/60">
+                {t("commonConfirmLogoutDescription")}
+              </p>
+              <div className="flex justify-center gap-3">
                 <button
                   type="button"
-                  onClick={() => setShowSettingsModal(false)}
-                  className="px-4 py-2 rounded-xl border border-outline/30 text-xs font-bold text-on-surface hover:bg-surface-variant"
+                  onClick={() => setShowLogoutModal(false)}
+                  className="rounded-xl border border-outline/30 px-5 py-2.5 text-xs font-bold text-on-surface hover:bg-surface-variant"
                 >
                   {t("cancel")}
                 </button>
                 <button
-                  type="submit"
-                  disabled={savingSettings || (passwordInput.length > 0 && passwordInput.length < 8)}
-                  className="px-5 py-2 rounded-xl bg-secondary text-primary text-xs font-bold hover:brightness-110 disabled:opacity-50"
+                  type="button"
+                  disabled={pending}
+                  onClick={() => void confirmLogout()}
+                  className="flex items-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-red-700 disabled:opacity-50"
                 >
-                  {savingSettings ? t("commonSavingChanges") : t("commonSaveChanges")}
+                  {pending && <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>}
+                  {pending ? t("commonLoggingOut") : t("commonConfirmLogoutAction")}
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Logout Confirmation Modal */}
-      {showLogoutModal && (
-        <div className="fixed inset-0 z-[120] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-surface-container border border-outline/25 rounded-2xl w-full max-w-sm p-6 shadow-2xl text-center text-on-surface">
-            <span className="material-symbols-outlined text-[48px] text-amber-400 mb-3">
-              warning
-            </span>
-            <h3 className="text-lg font-bold mb-2">{t("commonConfirmLogout")}</h3>
-            <p className="text-sm text-on-surface/60 mb-6">
-              {t("commonConfirmLogoutDescription")}
-            </p>
-            <div className="flex justify-center gap-3">
-              <button
-                type="button"
-                onClick={() => setShowLogoutModal(false)}
-                className="px-5 py-2.5 rounded-xl border border-outline/30 text-xs font-bold text-on-surface hover:bg-surface-variant"
-              >
-                {t("cancel")}
-              </button>
-              <button
-                type="button"
-                disabled={pending}
-                onClick={() => void confirmLogout()}
-                className="px-5 py-2.5 rounded-xl bg-red-600 text-white text-xs font-bold hover:bg-red-700 disabled:opacity-50 flex items-center gap-2"
-              >
-                {pending && <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>}
-                {pending ? t("commonLoggingOut") : t("commonConfirmLogoutAction")}
-              </button>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

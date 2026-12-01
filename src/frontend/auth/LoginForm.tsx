@@ -75,6 +75,14 @@ function useQueryFlag(key: string, expectedValue: string) {
   );
 }
 
+function useHashFlag(key: string, expectedValue: string) {
+  return useSyncExternalStore(
+    subscribeToLocation,
+    () => new URLSearchParams(window.location.hash.slice(1)).get(key) === expectedValue,
+    () => false,
+  );
+}
+
 export function LoginForm() {
   const { language, t } = useLanguage();
   const attemptLimit = useLoginAttemptLimit();
@@ -94,7 +102,9 @@ export function LoginForm() {
   const [lockRemaining, setLockRemaining] = useState(0);
   const clearLoginAttempts = attemptLimit.clear;
 
-  const [view, setView] = useState<"login" | "forgot" | "reset">("login");
+  const isPasswordRecovery = useHashFlag("type", "recovery");
+  const [viewOverride, setViewOverride] = useState<"login" | "forgot" | "reset" | null>(null);
+  const view = viewOverride ?? (isPasswordRecovery ? "reset" : "login");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
@@ -102,12 +112,9 @@ export function LoginForm() {
     const supabase = getSupabaseBrowserClient();
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event: string) => {
       if (event === "PASSWORD_RECOVERY") {
-        setView("reset");
+        setViewOverride("reset");
       }
     });
-    if (typeof window !== "undefined" && window.location.hash.includes("type=recovery")) {
-      setView("reset");
-    }
     return () => subscription.unsubscribe();
   }, []);
 
@@ -333,7 +340,7 @@ export function LoginForm() {
       if (updateError) throw updateError;
       setNotice(t("passwordUpdated"));
       setTimeout(() => {
-        setView("login");
+        setViewOverride("login");
         setPassword("");
         setNewPassword("");
         setConfirmPassword("");
@@ -399,7 +406,7 @@ export function LoginForm() {
           <button type="submit" disabled={pending} className="min-h-11 w-full rounded-xl bg-secondary px-4 py-3 text-sm font-bold text-primary disabled:cursor-not-allowed disabled:opacity-50">
             {pendingAction === "send" ? (language === "en" ? "Sending link..." : "Mengirim tautan...") : t("sendResetLink")}
           </button>
-          <button type="button" onClick={() => { setView("login"); setError(""); setNotice(""); }} className="w-full text-center text-xs font-semibold text-on-surface-variant underline">
+          <button type="button" onClick={() => { setViewOverride("login"); setError(""); setNotice(""); }} className="w-full text-center text-xs font-semibold text-on-surface-variant underline">
             {t("backToLogin")}
           </button>
         </form>
@@ -423,7 +430,7 @@ export function LoginForm() {
           <button type="submit" disabled={pending || newPassword.length < 8} className="min-h-11 w-full rounded-xl bg-secondary px-4 py-3 text-sm font-bold text-primary disabled:cursor-not-allowed disabled:opacity-50">
             {t("updatePassword")}
           </button>
-          <button type="button" onClick={() => { setView("login"); setError(""); setNotice(""); }} className="w-full text-center text-xs font-semibold text-on-surface-variant underline">
+          <button type="button" onClick={() => { setViewOverride("login"); setError(""); setNotice(""); }} className="w-full text-center text-xs font-semibold text-on-surface-variant underline">
             {t("backToLogin")}
           </button>
         </form>
@@ -445,7 +452,7 @@ export function LoginForm() {
               <span>{t("password")}</span>
               <button
                 type="button"
-                onClick={() => { setView("forgot"); setError(""); setNotice(""); }}
+                onClick={() => { setViewOverride("forgot"); setError(""); setNotice(""); }}
                 className="text-xs font-semibold text-secondary hover:underline"
               >
                 {t("forgotPassword")}

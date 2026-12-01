@@ -5,6 +5,7 @@ import { useId, useState, useEffect, type ChangeEvent, type DragEvent } from "re
 import { Check, FileImage, Layers3, Plus, Trash2, UploadCloud, Search, X } from "lucide-react";
 import { customStyles as styles } from "../../style/style";
 import type { CustomRequestForm, CustomRequestFormItem } from "@/frontend/(pelanggan)/types/types";
+import type { GudangInventoryItem } from "@/backend/modules/gudangInventory/types";
 
 export interface CustomImageUploadState {
   imagePreview?: string;
@@ -31,23 +32,24 @@ export default function RequestForm({
 }) {
   const formId = useId();
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [searchResults, setSearchResults] = useState<GudangInventoryItem[]>([]);
   const [activeSearchItemId, setActiveSearchItemId] = useState<string | null>(null);
   const [confirmedItems, setConfirmedItems] = useState<Set<string>>(new Set());
   const [searchSearched, setSearchSearched] = useState(false);
 
   useEffect(() => {
-    if (searchQuery.length < 2) {
-      setSearchResults([]);
-      setSearchSearched(false);
-      return;
-    }
+    if (searchQuery.length < 2) return;
+    let active = true;
     const timer = setTimeout(async () => {
       try {
         const response = await fetch(`/api/gudang/inventory/search?query=${searchQuery}`);
-        const data = await response.json();
-        if (response.ok) {
-          setSearchResults(data.data || []);
+        const data = (await response.json()) as {
+          data?: GudangInventoryItem[];
+          error?: string;
+        };
+        if (!active) return;
+        if (response.ok && Array.isArray(data.data)) {
+          setSearchResults(data.data);
           setSearchSearched(true);
         } else {
           console.error("API Error:", data);
@@ -55,15 +57,19 @@ export default function RequestForm({
           setSearchSearched(true);
         }
       } catch (err) {
+        if (!active) return;
         console.error("Fetch Error:", err);
         setSearchResults([]);
         setSearchSearched(true);
       }
     }, 500);
-    return () => clearTimeout(timer);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [searchQuery]);
 
-  const selectItem = (itemId: string, item: any) => {
+  const selectItem = (itemId: string, item: GudangInventoryItem) => {
     setForm({
       ...form,
       items: form.items.map((i) =>
@@ -97,7 +103,11 @@ export default function RequestForm({
     setForm({ ...form, [key]: value });
   };
 
-  const updateItem = (id: string, field: keyof Omit<CustomRequestFormItem, "id">, value: any) => {
+  const updateItem = <K extends keyof Omit<CustomRequestFormItem, "id">>(
+    id: string,
+    field: K,
+    value: CustomRequestFormItem[K],
+  ) => {
     setForm({
       ...form,
       items: form.items.map((item) => (item.id === id ? { ...item, [field]: value } : item)),
@@ -265,7 +275,16 @@ export default function RequestForm({
                    <div className="mb-4 rounded-xl border border-secondary/30 bg-surface-variant p-3 space-y-2">
                      <div className="flex items-center gap-2">
                        <Search size={16} className="text-secondary" />
-                       <input className={`${styles.field} flex-1`} placeholder="Ketik nama barang..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+                       <input
+                         className={`${styles.field} flex-1`}
+                         placeholder="Ketik nama barang..."
+                         value={searchQuery}
+                         onChange={(event) => {
+                           setSearchQuery(event.target.value);
+                           setSearchResults([]);
+                           setSearchSearched(false);
+                         }}
+                       />
                        <button onClick={cancelSearch}><X size={18} className="text-on-surface-variant" /></button>
                      </div>
                      {searchResults.map(result => (
