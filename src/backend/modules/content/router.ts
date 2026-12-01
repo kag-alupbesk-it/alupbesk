@@ -22,6 +22,7 @@ import {
   updateCaseStudy,
 } from "@/services/portfolio/crud";
 import { getPortfolioItems, getCaseStudies } from "@/services/portfolio/index";
+import type { CaseStudyInput } from "@/services/portfolio/data";
 
 const router = Router();
 
@@ -82,13 +83,22 @@ router.delete("/portfolio/:id", async (req, res) => {
 router.get("/case-studies", async (req, res) => res.json({ success: true, data: await getCaseStudies() }));
 router.post("/case-studies", async (req, res) => {
   const input = z.object({ client: z.string(), logo: z.string().optional(), industry: z.string(), title: z.string(), description: z.string().optional(), desc: z.string().optional(), metrics: z.array(z.object({ label: z.string(), value: z.string() })).default([]), img: z.string().optional(), year: z.number().optional() }).parse(req.body);
-  const payload = { ...input, desc: (input.desc ?? input.description ?? "") };
-  res.json({ success: true, data: await createCaseStudy(payload as any) });
+  const { description, desc, logo, ...fields } = input;
+  const payload = {
+    ...fields,
+    logo: logo ?? "",
+    desc: desc ?? description ?? "",
+  };
+  res.json({ success: true, data: await createCaseStudy(payload) });
 });
 router.put("/case-studies/:id", async (req, res) => {
   const input = z.object({ client: z.string().optional(), logo: z.string().optional(), industry: z.string().optional(), title: z.string().optional(), description: z.string().optional(), desc: z.string().optional(), metrics: z.array(z.object({ label: z.string(), value: z.string() })).optional(), img: z.string().optional(), year: z.number().optional() }).parse(req.body);
-  const payload = { ...input, desc: input.desc ?? input.description };
-  res.json({ success: true, data: await updateCaseStudy(Number(req.params.id), payload as any) });
+  const { description, desc, ...fields } = input;
+  const payload: Partial<CaseStudyInput> = { ...fields };
+  if (desc !== undefined || description !== undefined) {
+    payload.desc = desc ?? description ?? "";
+  }
+  res.json({ success: true, data: await updateCaseStudy(Number(req.params.id), payload) });
 });
 router.delete("/case-studies/:id", async (req, res) => {
   await deleteCaseStudyById(Number(req.params.id));

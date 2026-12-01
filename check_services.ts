@@ -14,7 +14,7 @@ const env = loadEnv(".env");
 const db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY);
 
 async function check() {
-  const { data, error } = await db.from("custom_services").select("*");
+  const { data } = await db.from("custom_services").select("*");
   console.log(data);
 }
 check();
