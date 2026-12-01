@@ -49,7 +49,7 @@ export const inactivePage = "border border-outline/30 hover:border-secondary";
 
 export const icon = "material-symbols-outlined";
 
-export const modalOverlay = "fixed inset-0 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 z-50 animate-fadeIn";
+export const modalOverlay = "fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 z-50 animate-fadeIn";
 export const modalContent = "bg-primary-container border border-outline/30 rounded-2xl p-5 sm:p-6 w-full max-w-2xl max-h-[92vh] overflow-y-auto shadow-2xl animate-scaleIn";
 export const modalTitle = "text-xl font-bold text-on-surface mb-2 font-headline";
 export const modalSubtitle = "text-sm text-on-surface-variant mb-6";

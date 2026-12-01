@@ -8,7 +8,6 @@ import {
   Building2,
   CalendarDays,
   Check,
-  CheckCircle2,
   Clock3,
   Factory,
   FileImage,
@@ -16,7 +15,6 @@ import {
   MapPin,
   MessageSquareText,
   PackageCheck,
-  Play,
   Send,
   Truck,
   UserRound,
@@ -27,7 +25,7 @@ import { formatPMDate } from "../shared/date/date";
 import { DrawingPreview } from "../shared/DrawingPreview/DrawingPreview";
 import { DownloadDrawingButton } from "../shared/DownloadDrawingButton/DownloadDrawingButton";
 import { DrawingStatusBadge, PMBadge, ProjectStatusBadge } from "../shared/PMBadge/PMBadge";
-import type { PMOrder, ProjectStatus } from "../../types/types";
+import type { PMOrder } from "../../types/types";
 
 interface TimelineStep {
   label: string;

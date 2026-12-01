@@ -920,11 +920,11 @@ export default function DashboardSection() {
       </div>
 
       {rejectTarget && (
-        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+        <div className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-black/60 p-3 backdrop-blur-sm sm:p-4">
           <section
             aria-labelledby="reject-order-title"
             aria-modal="true"
-            className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-outline/30 bg-surface p-5 shadow-2xl sm:rounded-2xl sm:p-6"
+            className="my-auto max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-outline/30 bg-surface p-5 shadow-2xl sm:p-6"
             role="dialog"
           >
             <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-secondary">{t("managerDecisionTitle")}</p>

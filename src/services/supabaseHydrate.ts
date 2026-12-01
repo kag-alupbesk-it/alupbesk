@@ -22,7 +22,6 @@ import type { PortfolioItem, CaseStudy } from "./portfolio/data";
 import { replaceAuditLogs, type AuditAction } from "../backend/modules/audit/auditStore";
 import {
   gudangCategories,
-  seedDefaultCategories,
   DEFAULT_CATEGORIES,
 } from "../backend/modules/gudangInventory/categories/store";
 import { gudangInventoryItems } from "../backend/modules/gudangInventory/items/store";
