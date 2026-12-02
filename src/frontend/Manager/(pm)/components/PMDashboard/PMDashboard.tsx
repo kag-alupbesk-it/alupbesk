@@ -27,7 +27,10 @@ import { formatPMDate, getPMDayLabel, getPMGreeting, getPMInitials } from "../sh
 import { DrawingStatusBadge, PMBadge, ProjectStatusBadge } from "../shared/PMBadge/PMBadge";
 import type { ProjectStatus } from "../../types/types";
 import { statusFilterLabels } from "../../types/types";
-import { needsDrawingApproval } from "../../orderStatus/orderStatus";
+import {
+  countProjectsAwaitingProjectApproval,
+  needsDrawingApproval,
+} from "../../orderStatus/orderStatus";
 
 type StatusFilter = ProjectStatus | "all";
 
@@ -93,11 +96,11 @@ export function PMDashboard() {
   const metrics = useMemo(
     () => ({
       total: orders.length,
-      waiting: priorityOrders.length,
+      waiting: countProjectsAwaitingProjectApproval(orders),
       production: orders.filter((order) => order.projectStatus === "produksi").length,
       completed: orders.filter((order) => order.projectStatus === "selesai").length,
     }),
-    [orders, priorityOrders.length],
+    [orders],
   );
 
   const filteredOrders = useMemo(() => {
@@ -174,7 +177,7 @@ export function PMDashboard() {
 
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Total Proyek" value={loading ? "…" : metrics.total} hint="order tercatat" icon={FolderKanban} tone="secondary" />
-        <StatCard label="Menunggu ACC" value={loading ? "…" : metrics.waiting} hint="perlu keputusan" icon={Clock3} tone="red" />
+        <StatCard label="Menunggu ACC" value={loading ? "…" : metrics.waiting} hint="status proyek" icon={Clock3} tone="red" />
         <StatCard label="Diproduksi" value={loading ? "…" : metrics.production} hint="di workshop" icon={PackageCheck} tone="blue" />
         <StatCard label="Selesai" value={loading ? "…" : metrics.completed} hint="order selesai" icon={CheckCircle2} tone="green" />
       </section>

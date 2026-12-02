@@ -7,4 +7,10 @@ export function needsDrawingApproval(order: PMOrder) {
   if (!order.hasProductionDrawing) return false;
   return order.drawingStatus === "menunggu_acc" || order.drawingStatus === "revisi";
 }
+
+export function countProjectsAwaitingProjectApproval(
+  orders: Pick<PMOrder, "projectStatus">[],
+): number {
+  return orders.filter((order) => order.projectStatus === "menunggu_acc").length;
+}
  
