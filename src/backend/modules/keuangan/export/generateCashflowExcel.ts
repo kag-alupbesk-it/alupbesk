@@ -1,8 +1,13 @@
 import ExcelJS from "exceljs";
-import type { KasEntry } from "../types";
 
-interface Transaction extends KasEntry {
-  jenis: "kas_masuk" | "kas_keluar";
+interface Transaction {
+  id: string;
+  tanggal: string;
+  jenis: "kas_masuk" | "kas_keluar" | "kas_beredar";
+  jumlah: number;
+  deskripsi: string;
+  kategori: string;
+  sumber?: string;
   noNota?: string;
   toko?: string;
   person?: string;
@@ -20,21 +25,34 @@ function toBuffer(workbook: ExcelJS.Workbook): Promise<Buffer> {
   return workbook.xlsx.writeBuffer().then((value) => Buffer.from(value));
 }
 
-function getMonthYearLabel(tanggal?: string): string {
-  const date = tanggal ? new Date(tanggal) : new Date();
-  const month = date.toLocaleDateString("id-ID", { month: "long" });
-  const year = date.getFullYear();
+function getMonthYearLabel(periode: string): string {
+  const date = new Date(`${periode}-01T00:00:00.000Z`);
+  const month = date.toLocaleDateString("id-ID", { month: "long", timeZone: "UTC" });
+  const year = date.getUTCFullYear();
   return `${month.toUpperCase()} ${year}`;
 }
 
-export async function generateCashflowExcel(transactions: Transaction[]): Promise<CashflowExportResult> {
+export async function generateCashflowExcel(
+  transactions: Transaction[],
+  periode?: string,
+): Promise<CashflowExportResult> {
   const workbook = new ExcelJS.Workbook();
   const worksheet = workbook.addWorksheet("CF");
+  const month = periode ?? new Date().toISOString().slice(0, 7);
 
-  // Sort transactions by date
-  const sorted = [...transactions].sort((a, b) => a.tanggal.localeCompare(b.tanggal));
-
-  const monthYearLabel = getMonthYearLabel(sorted[0]?.tanggal);
+  const sorted = transactions
+    .filter((transaction) => transaction.tanggal.slice(0, 7) === month)
+    .sort((a, b) => a.tanggal.localeCompare(b.tanggal));
+  const saldoAwal = transactions
+    .filter((transaction) => transaction.tanggal.slice(0, 7) < month)
+    .reduce(
+      (saldo, transaction) =>
+        saldo + (transaction.jenis === "kas_masuk"
+          ? transaction.jumlah
+          : -transaction.jumlah),
+      0,
+    );
+  const monthYearLabel = getMonthYearLabel(month);
 
   // Header
   worksheet.mergeCells("B2:H2");
@@ -92,10 +110,10 @@ export async function generateCashflowExcel(transactions: Transaction[]): Promis
   let currentRow = 6;
 
   // Saldo bulan lalu row
-  worksheet.getCell(`B${currentRow}`).value = new Date(sorted[0]?.tanggal || new Date());
+  worksheet.getCell(`B${currentRow}`).value = new Date(`${month}-01T00:00:00.000Z`);
   worksheet.getCell(`B${currentRow}`).numFmt = "DD/MM/YYYY";
   worksheet.getCell(`F${currentRow}`).value = "Saldo Bulan lalu";
-  worksheet.getCell(`K${currentRow}`).value = 0;
+  worksheet.getCell(`K${currentRow}`).value = saldoAwal;
   currentRow++;
 
   // Data rows
@@ -105,13 +123,14 @@ export async function generateCashflowExcel(transactions: Transaction[]): Promis
     worksheet.getCell(`B${r}`).numFmt = "DD/MM/YYYY";
     worksheet.getCell(`C${r}`).value = trx.noNota || trx.sumber || trx.id;
     worksheet.getCell(`D${r}`).value = trx.toko || trx.person || "";
-    worksheet.getCell(`E${r}`).value = trx.jenis === "kas_masuk" ? "Kas Masuk" : "Kas Keluar";
+    worksheet.getCell(`E${r}`).value =
+      trx.jenis === "kas_masuk" ? "Kas Masuk" : trx.jenis === "kas_beredar" ? "Kas Beredar" : "Kas Keluar";
     worksheet.getCell(`F${r}`).value = trx.deskripsi;
     worksheet.getCell(`G${r}`).value = trx.person || "";
     worksheet.getCell(`H${r}`).value = trx.accountCode || trx.kategori || "";
     worksheet.getCell(`L${r}`).value = trx.posProyek || trx.pos || trx.kategori || "";
     
-    if (trx.jenis === "kas_masuk" || trx.tipe === "masuk") {
+    if (trx.jenis === "kas_masuk") {
       worksheet.getCell(`I${r}`).value = trx.jumlah;
       worksheet.getCell(`J${r}`).value = 0;
     } else {
@@ -155,8 +174,12 @@ export async function generateCashflowExcel(transactions: Transaction[]): Promis
   worksheet.mergeCells(`B${totalRow}:H${totalRow}`);
   worksheet.getCell(`B${totalRow}`).value = `Total Per ${monthYearLabel}`;
   worksheet.getCell(`B${totalRow}`).font = { bold: true };
-  worksheet.getCell(`I${totalRow}`).value = { formula: `SUM(I${dataRowStart + 1}:I${lastDataRow})`, date1904: false };
-  worksheet.getCell(`J${totalRow}`).value = { formula: `SUM(J${dataRowStart + 1}:J${lastDataRow})`, date1904: false };
+  worksheet.getCell(`I${totalRow}`).value = sorted.length
+    ? { formula: `SUM(I${dataRowStart + 1}:I${lastDataRow})`, date1904: false }
+    : 0;
+  worksheet.getCell(`J${totalRow}`).value = sorted.length
+    ? { formula: `SUM(J${dataRowStart + 1}:J${lastDataRow})`, date1904: false }
+    : 0;
   worksheet.getCell(`K${totalRow}`).value = { formula: `K${lastDataRow}`, date1904: false };
   ["I", "J", "K"].forEach((col) => {
     worksheet.getCell(`${col}${totalRow}`).numFmt = "#,##0";

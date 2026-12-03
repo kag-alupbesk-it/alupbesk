@@ -3,7 +3,10 @@
 import { useState } from "react";
 import * as styles from "../../style/style";
 import { useApi } from "@/frontend/Manager/(manager)/hooks/useApi/useApi";
-import { fetchFinancialsData } from "@/frontend/Manager/(manager)/services/financials/financials";
+import {
+  fetchFinancialsData,
+  isValidFinancialDateRange,
+} from "@/frontend/Manager/(manager)/services/financials/financials";
 import type { Period } from "@/frontend/Manager/(manager)/types/types";
 import { useLanguage } from "@/frontend/shared/i18n/LanguageProvider";
 import type { MessageKey } from "@/frontend/shared/i18n/translations";
@@ -48,7 +51,29 @@ export default function FinancialsSection() {
   const [period, setPeriod] = useState<Period>("monthly");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
-  const { data, loading, error, refetch } = useApi(() => fetchFinancialsData(period as Period, { startDate: startDate || undefined, endDate: endDate || undefined }), { interval: 30000, key: period + startDate + endDate });
+  const [appliedRange, setAppliedRange] = useState<{ startDate: string; endDate: string } | null>(null);
+  const [rangeError, setRangeError] = useState("");
+  const { data, loading, error, refetch } = useApi(
+    () => fetchFinancialsData(period, appliedRange ?? undefined),
+    {
+      interval: 30000,
+      key: `${period}${appliedRange?.startDate ?? ""}${appliedRange?.endDate ?? ""}`,
+    },
+  );
+
+  const applyDateRange = () => {
+    if (!startDate && !endDate) {
+      setAppliedRange(null);
+      setRangeError("");
+      return;
+    }
+    if (!isValidFinancialDateRange(startDate, endDate)) {
+      setRangeError(t("managerInvalidDateRange"));
+      return;
+    }
+    setAppliedRange({ startDate, endDate });
+    setRangeError("");
+  };
 
   const handleDownloadAll = () => {
     const stmts = data?.statements ?? [];
@@ -138,8 +163,10 @@ export default function FinancialsSection() {
                 <input type="date" aria-label={t("managerStartDate")} value={startDate} onChange={(e)=>setStartDate(e.target.value)} className="bg-white/5 border border-white/10 rounded px-1 py-0.5" />
                 <span className="text-white/40">-</span>
                 <input type="date" aria-label={t("managerEndDate")} value={endDate} onChange={(e)=>setEndDate(e.target.value)} className="bg-white/5 border border-white/10 rounded px-1 py-0.5" />
-                <button type="button" onClick={()=>{setStartDate(""); setEndDate("");}} className="px-1 py-0.5 bg-white/5 rounded border border-white/10">{t("managerClearDates")}</button>
+                <button type="button" onClick={applyDateRange} className="px-1 py-0.5 bg-white/5 rounded border border-white/10">{t("managerApplyDates")}</button>
+                <button type="button" onClick={()=>{setStartDate(""); setEndDate(""); setAppliedRange(null); setRangeError("");}} className="px-1 py-0.5 bg-white/5 rounded border border-white/10">{t("managerClearDates")}</button>
               </div>
+              {rangeError && <p role="alert" className="text-xs text-red-400">{rangeError}</p>}
             </div>
           </div>
           <div className={styles.chartArea}>
