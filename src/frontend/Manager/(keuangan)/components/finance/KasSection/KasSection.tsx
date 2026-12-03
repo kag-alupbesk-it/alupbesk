@@ -19,7 +19,6 @@ import {
 } from "../types/types";
 import * as s from "../style/style";
 import { useReadOnly } from "@/frontend/shared/access/AccessModeProvider";
-import { exportCashflowToExcel } from "./exportCashflow";
 import { parseCashflowExcel } from "./importCashflow";
 
 const IKON_JENIS: Record<JenisTransaksi, string> = {
@@ -798,13 +797,14 @@ export function KasSection() {
   const sisaBeredar = (item: TransaksiKas) =>
     Math.max(item.nominal - (pengembalianBeredar.get(item.id) ?? 0), 0);
 
-  const handleExportExcel = async () => {
-    try {
-      await exportCashflowToExcel(state.transaksi, bulan);
-      setToast("Berkas cash flow berhasil dibuat dan diunduh.");
-    } catch (error) {
-      setToast(error instanceof Error ? `Ekspor gagal: ${error.message}` : "Ekspor gagal dibuat.");
-    }
+  const handleExportExcel = () => {
+    const link = document.createElement("a");
+    link.href = `/api/keuangan/cashflow/export?month=${encodeURIComponent(bulan)}`;
+    link.hidden = true;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setToast("Permintaan unduhan cash flow dikirim.");
   };
 
   const handleImportExcel = async (e: React.ChangeEvent<HTMLInputElement>) => {
